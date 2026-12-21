@@ -1,79 +1,176 @@
-# <img src="assets/icon.svg" alt="SPERTABLE icon" width="32" height="32" align="absmiddle"> SPERTABLE
+<div align="center">
 
-**V2.1 (Stable)**
+<img src="assets/icon.svg" alt="SPERTABLE icon" width="96" height="96">
 
-SPERTABLE is a local photo organizer that runs directly in your browser. Open a folder on your computer to preview images, move selects into pinned folders with keys `1` to `9` or drag and drop, and send rejects to a recoverable `_Trash` subfolder.
+# SPERTABLE
 
-No install, no build step, and no server are required. Files stay on your device. The app remembers the last source folder and pinned destinations, so a new session can reopen them without picking again. Use **Reset** in the menu bar to forget them.
+**A local photo organizer that runs in your browser.**<br>
+Open a folder, review each photo, and sort it with one key.
 
-## Quick Start
+![Version](https://img.shields.io/badge/version-2.1_stable-2ea44f)
+![Folder access](https://img.shields.io/badge/folder_access-Chrome_%7C_Edge-4285F4)
+![Build](https://img.shields.io/badge/build_step-none-555555)
+[![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
 
-1. Open `index.html` directly in Chrome or Edge.
+[Quick start](#quick-start) · [Features](#features) · [Shortcuts](#keyboard-shortcuts) · [Technical notes](#technical-notes) · [Deploy](#deploy-on-github-pages) · [Troubleshooting](#troubleshooting)
+
+</div>
+
+---
+
+## Overview
+
+SPERTABLE helps you sort a folder of photos without uploading them. Move your selects into pinned folders with keys <kbd>1</kbd> to <kbd>9</kbd> or by drag and drop. Send rejects to a `_Trash` subfolder, where you can restore them later.
+
+- **No install, build step, or server.** Open `index.html` and start.
+- **Files stay on your device.**
+- **Your session comes back.** The app remembers the last source folder and pinned destinations. Use **Reset** in the menu bar to forget them.
+
+```mermaid
+flowchart LR
+    S[Source folder] -->|keys 1 to 9, click, or drag| D[Pinned destination folders]
+    S -->|Del or Backspace| T[_Trash subfolder]
+    T -->|Restore| S
+```
+
+## Quick start
+
+1. Open `index.html` directly in **Chrome** or **Edge**.
 2. Click **Open Local Folder** and pick a folder of photos.
-3. Click **Add Folder** in the destinations sidebar to pin existing subfolders, create a new subfolder, or pick another folder on disk.
-4. To test the interface without touching local files, click **Try Sample Photos** in any modern browser.
+3. Click **Add Folder** in the destinations sidebar. You can pin an existing subfolder, create a new one, or pick another folder on disk.
+4. Press <kbd>1</kbd> to <kbd>9</kbd> to move the active photo, or <kbd>Del</kbd> to reject it.
+
+> [!TIP]
+> To test the interface without touching local files, click **Try Sample Photos**. This works in any modern browser.
+
+> [!IMPORTANT]
+> SPERTABLE moves real files on your disk. Keep a backup of photos you cannot replace.
 
 ## Features
 
-- Preview images (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`, `.bmp`, `.svg`) in a neutral dark or light workspace.
-- Move the active photo to pinned destination folders by clicking, pressing `1` to `9`, or dragging the image onto a folder row.
-- Preserve file modified timestamps during moves using the browser's native `move()` API, with a size-verified copy fallback when needed.
-- Send rejects to a `_Trash` subfolder inside the source folder, inspect `_Trash` anytime, and restore photos back to the source folder.
-- Undo the most recent move, trash, or restore action with `Ctrl+Z` (or `Cmd+Z`) or the Undo button.
-- Sort by Name, Newest, Oldest, or Largest while keeping your current photo selected. The Sort popover also filters the list by color and technical tags, with OR inside a group and AND across groups.
-- Zoom with buttons, `Z`, `Ctrl+wheel`, or double-click around the pointer, and swipe or flick between photos with pointer gestures.
-- Switch between **Grab Hand** mode (drag to pan while zoomed) and **Tap Nav** mode (grab disabled so tapping left or right moves between photos while keeping zoom) using `G` or the toolbar toggle.
-- Display simple, readable date and EXIF camera metadata (camera, focal length, aperture, shutter speed, ISO when present) for each photo.
-- Use the platform system font stack, so the interface renders offline with no external requests and no bundled webfont.
-- Tag photos with four color tags (Cyan, Magenta, Yellow, Purple) and five technical tags (Blurry, Over Exposure, Under Exposure, Noisy, Invalid Photo). Badges appear on the stage and on 72px thumbnails, and tags persist per photo.
-- Reopen the last source folder and pinned destinations automatically. A Reconnect banner asks for one click when the browser needs permission again.
-- Forget the saved folders with **Reset** in the menu bar.
-- Lazy-loaded, downscaled filmstrip thumbnails keep navigation responsive for larger folders.
-- Desktop window shell with a menu bar, working traffic lights (close, minimize, fullscreen), a destinations sidebar, and a status bar. The shell folds to a stacked page on narrow screens.
-- Shortcut panel in the menu bar: keyboard list, icon legend, and the same panel on `?`.
-- Light and dark themes persisted in `localStorage`, defaulting to your system preference.
+### Review
 
-## Keyboard Shortcuts
+- **Formats:** `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`, `.bmp`, `.svg`.
+- **Metadata:** readable date, plus camera, focal length, aperture, shutter speed, and ISO when present in EXIF.
+- **Zoom:** toolbar buttons, <kbd>Z</kbd>, <kbd>Ctrl</kbd> + wheel, or double-click around the pointer.
+- **Navigation:** arrow keys, or swipe and flick with pointer gestures.
+- **Filmstrip:** lazy-loaded, downscaled thumbnails keep larger folders responsive.
+
+Press <kbd>G</kbd> or use the toolbar toggle to switch pointer modes:
+
+| Mode | Behavior | Use it to |
+| --- | --- | --- |
+| **Grab Hand** | Drag to pan while zoomed | Inspect detail in one photo |
+| **Tap Nav** | Grab is disabled; tap left or right to change photo and keep zoom | Compare the same area across photos |
+
+### Organize
+
+- **Move:** click a destination, press <kbd>1</kbd> to <kbd>9</kbd>, or drag the photo onto a folder row.
+- **Reject:** send a photo to `_Trash` inside the source folder.
+- **Restore:** inspect `_Trash` at any time and return photos to the source folder.
+- **Undo:** reverse the most recent move, trash, or restore with <kbd>Ctrl</kbd> + <kbd>Z</kbd> (<kbd>Cmd</kbd> + <kbd>Z</kbd>) or the **Undo** button.
+
+### Tag, sort, and filter
+
+| Tag group | Tags and keys |
+| --- | --- |
+| Color | Cyan <kbd>Q</kbd>, Magenta <kbd>W</kbd>, Yellow <kbd>E</kbd>, Purple <kbd>R</kbd> |
+| Technical | Blurry <kbd>&#92;</kbd>, Over Exposure <kbd>]</kbd>, Under Exposure <kbd>[</kbd>, Noisy <kbd>P</kbd>, Invalid Photo <kbd>I</kbd> |
+
+Pressing the active color key again clears that color. A technical tag key toggles its tag.
+
+Badges appear on the stage and on the 72px thumbnails. Tags persist per photo.
+
+Open the **Sort** popover to order photos by **Name**, **Newest**, **Oldest**, or **Largest**. Your current photo stays selected. The same popover filters by tag:
+
+- Tags **inside** a group combine with **OR**.
+- **Across** groups, they combine with **AND**.
+
+For example, selecting Cyan, Magenta, and Blurry shows photos that are *(Cyan or Magenta) and Blurry*.
+
+### Interface
+
+- **Desktop window shell:** menu bar, working traffic lights (close, minimize, fullscreen), destinations sidebar, and status bar.
+- **Narrow screens:** the shell folds into a stacked page.
+- **Themes:** neutral light and dark workspaces. The default follows your system, and your choice is saved.
+- **Shortcut panel:** keyboard list and icon legend, from the menu bar or <kbd>?</kbd>.
+- **Fonts:** the platform system font stack, with no bundled webfont and no external font requests.
+
+## Keyboard shortcuts
 
 | Action | Shortcut |
 | --- | --- |
-| Previous or next photo | `Left` / `Right` |
-| Move photo to destination 1 to 9 | `1` to `9` |
-| Move photo to `_Trash` | `Del` or `Backspace` |
-| Undo last move or restore | `Ctrl+Z` (`Cmd+Z`) |
-| Toggle zoom (Fit or 200%) | `Z` |
-| Toggle Grab Hand or Tap Nav mode | `G` |
-| Open local source folder | `O` |
-| Tag Cyan, Magenta, Yellow, Purple | `Q` / `W` / `E` / `R` |
-| Tag Blurry, Over Exposure, Under Exposure | `\` / `]` / `[` |
-| Tag Noisy, Invalid Photo | `P` / `I` |
-| Open or close the shortcut panel | `?` |
-| Close dialog or menu | `Esc` |
+| Previous or next photo | <kbd>←</kbd> / <kbd>→</kbd> |
+| Move photo to destination 1 to 9 | <kbd>1</kbd> to <kbd>9</kbd> |
+| Move photo to `_Trash` | <kbd>Del</kbd> or <kbd>Backspace</kbd> |
+| Undo last move, trash, or restore | <kbd>Ctrl</kbd> + <kbd>Z</kbd> (<kbd>Cmd</kbd> + <kbd>Z</kbd>) |
+| Toggle zoom (Fit or 200%) | <kbd>Z</kbd> |
+| Toggle Grab Hand or Tap Nav | <kbd>G</kbd> |
+| Open source folder | <kbd>O</kbd> |
+| Tag Cyan, Magenta, Yellow, Purple | <kbd>Q</kbd> / <kbd>W</kbd> / <kbd>E</kbd> / <kbd>R</kbd> |
+| Tag Blurry, Over Exposure, Under Exposure | <kbd>&#92;</kbd> / <kbd>]</kbd> / <kbd>[</kbd> |
+| Tag Noisy, Invalid Photo | <kbd>P</kbd> / <kbd>I</kbd> |
+| Open or close shortcut panel | <kbd>?</kbd> |
+| Close dialog or menu | <kbd>Esc</kbd> |
 
-Pressing the active color again clears it. A technical tag key toggles that tag.
+## Technical notes
 
-## Browser Support
+### Browser support
 
-Direct local folder reading and writing requires the File System Access API, supported in **Chrome** and **Edge** when opened directly from disk or over HTTPS/localhost (not inside a restricted iframe). Sample photo mode works in modern browsers without file system permissions.
+| Capability | Chrome and Edge | Other modern browsers |
+| --- | :---: | :---: |
+| Sample photo mode | Yes | Yes |
+| Read and write local folders | Yes | No |
+| Restore saved folders | Yes | No |
 
-Saved folder restore stores directory handles in IndexedDB, which Chrome and Edge support. The browser still asks for permission again after a restart, and the Reconnect banner handles that with one click.
+Folder access uses the **File System Access API**. It works when `index.html` is opened from disk, or served over HTTPS or localhost. It does not work inside a restricted iframe.
 
-Note: browsers cannot move files to the operating system Recycle Bin or Trash directly. Deletes move files into a `_Trash` subfolder inside the opened source folder.
+### Where your data lives
+
+| Data | Location |
+| --- | --- |
+| Photos | Your disk, in the folders you choose |
+| Source and destination folder handles | IndexedDB |
+| Tags and theme | `localStorage` |
+
+The browser asks for folder permission again after a restart. Click **Reconnect** on the banner to grant it.
+
+### How moves work
+
+SPERTABLE uses the browser's native `move()` method, which preserves the file's modified timestamp. When needed, it falls back to a copy that is verified by file size.
+
+> [!NOTE]
+> - The copy fallback may not keep the original modified timestamp, because browsers offer no way to set it.
+> - A size check confirms the byte count. It is not a checksum of the contents.
+> - Browsers cannot send files to the operating system Recycle Bin or Trash. Rejected photos stay in `_Trash` inside the source folder.
+
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| **Open Local Folder** does not work | Use Chrome or Edge, outside a restricted iframe. |
+| Saved folders do not load after a restart | Click **Reconnect** and allow access. |
+| A rejected photo is not in the Recycle Bin | Look in the `_Trash` subfolder of the source folder. |
+| You want to start with no saved folders | Click **Reset** in the menu bar. |
+| Tags or theme are missing | Check that you use the same browser and address. Clearing site data removes them. |
 
 ## Deploy on GitHub Pages
 
-This is a static site: no build step, no server, no dependencies.
+This is a static site with no build step, server, or dependencies.
 
-1. Push these files to a GitHub repository on the `main` branch.
+1. Push the files to a GitHub repository on the `main` branch.
 2. Open the repository **Settings**, then **Pages**, and set **Source** to **GitHub Actions**.
-3. The included workflow (`.github/workflows/pages.yml`) publishes the app on every push to `main`.
-4. Open the Pages URL from the workflow run or the repository's Pages settings.
+3. The included workflow, `.github/workflows/pages.yml`, publishes the app on every push to `main`.
+4. Open the URL from the workflow run or the repository's Pages settings.
 
-Alternative without Actions: set **Source** to **Deploy from a branch**, branch `main`, folder `/ (root)`.
+**Without Actions:** set **Source** to **Deploy from a branch**, choose branch `main`, and folder `/ (root)`.
 
-All paths are relative, so the app also works from a project URL such as `https://name.github.io/repo/`. Direct folder access still needs Chrome or Edge in a secure context, and sample photos work anywhere.
+All paths are relative, so the app also works from a project URL such as `https://name.github.io/repo/`. Folder access still needs Chrome or Edge in a secure context. Sample photos work in any modern browser.
 
-## Project Layout
+## Project layout
+
+<details>
+<summary><strong>Show the file tree</strong></summary>
 
 ```text
 .
@@ -116,11 +213,15 @@ All paths are relative, so the app also works from a project URL such as `https:
         └── shell.js       Window controls, menu bar menus, clock
 ```
 
+</details>
+
 ## Documentation
 
-- [GUIDE.md](GUIDE.md): Find where to edit headlines, button copy, colors, icons, and behavior.
-- [DESIGN.md](DESIGN.md): Color contrast values, dials, glass surface cap, and spring parameters.
-- [CHANGELOG.md](CHANGELOG.md): Version history and changes.
+| File | Read it for |
+| --- | --- |
+| [GUIDE.md](GUIDE.md) | Where to edit headlines, button copy, colors, icons, and behavior |
+| [DESIGN.md](DESIGN.md) | Color contrast values, dials, glass surface cap, and spring parameters |
+| [CHANGELOG.md](CHANGELOG.md) | Version history and changes |
 
 ## License
 
