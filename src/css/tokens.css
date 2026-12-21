@@ -1,0 +1,98 @@
+/*
+  Tokens follow DESIGN.md (Apple / macOS language).
+  System font stack only: no webfont is loaded.
+*/
+:root {
+  color-scheme: light;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Light palette: DESIGN.md section 15. */
+  --wall-1: #CFDCE8;
+  --wall-2: #A7BBCE;
+  --window: #ECECEE;
+  --chrome: rgba(246, 246, 248, 0.72);
+  --card: #FFFFFF;
+  --ink: #1D1D1F;
+  --ink-2: #5F6368;
+  --ink-3: #86868B;
+  --sep: rgba(0, 0, 0, 0.13);
+  --accent: #0071E3;
+  --accent-hover: #0062C4;
+  --accent-ink: #FFFFFF;
+  --control: #FFFFFF;
+  --control-hover: #F4F4F6;
+  /* DESIGN.md uses rgba(0,0,0,.18); raised to meet WCAG 1.4.11 (3:1) on control edges. */
+  --control-border: rgba(0, 0, 0, 0.45);
+  --seg-track: rgba(120, 120, 128, 0.16);
+  --seg-thumb: #FFFFFF;
+  --hover: rgba(0, 0, 0, 0.05);
+  --focus: #0071E3;
+  --err: #C7161B;
+  --mark: #1D1D1F;
+  --mark-ink: #FFFFFF;
+
+  /* App aliases kept for existing components. */
+  --bg-canvas: var(--window);
+  --bg-surface: var(--window);
+  --bg-elevated: var(--card);
+  --bg-hover: var(--control-hover);
+  --border: var(--sep);
+  --border-control: var(--control-border);
+  --border-strong: var(--ink-3);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --accent-text: #0057B8;
+  --accent-soft: rgba(0, 113, 227, 0.1);
+  --danger-bg: #C7161B;
+  --danger-hover: #A81216;
+  --danger-ink: #FFFFFF;
+  --danger-text: var(--err);
+  --danger-soft: rgba(199, 22, 27, 0.1);
+  --shadow-photo: 0 0 0 1px var(--sep);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --scrim: rgba(0, 0, 0, 0.32);
+
+  --radius-sm: 4px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-window: 12px;
+  --filmstrip-h: 92px;
+  --dock-w: 292px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --wall-1: #1B2432;
+  --wall-2: #0B0F16;
+  --window: #1E1E20;
+  --chrome: rgba(44, 44, 46, 0.72);
+  --card: #2C2C2E;
+  --ink: #F5F5F7;
+  --ink-2: #A1A1A6;
+  --ink-3: #7C7C82;
+  --sep: rgba(255, 255, 255, 0.14);
+  --accent: #409CFF;
+  --accent-hover: #6FB4FF;
+  --accent-ink: #0B0B0C;
+  --control: #3A3A3C;
+  --control-hover: #48484A;
+  --control-border: rgba(255, 255, 255, 0.4);
+  --seg-track: rgba(120, 120, 128, 0.32);
+  --seg-thumb: #636366;
+  --hover: rgba(255, 255, 255, 0.08);
+  --focus: #409CFF;
+  --err: #FF6961;
+  --mark: #F5F5F7;
+  --mark-ink: #1D1D1F;
+
+  --accent-text: #409CFF;
+  --accent-soft: rgba(64, 156, 255, 0.16);
+  --danger-soft: rgba(255, 105, 97, 0.16);
+  --shadow-photo: 0 0 0 1px var(--sep);
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.5);
+}

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SPERTABLE is a local photo organizer that opens directly in Chrome or Edge to preview images, move selects to folders, and send rejects to a recoverable _Trash subfolder.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#CFDCE8">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1B2432">
+  <script>
+    // Resolve the theme before first paint: saved choice, then system, then light.
+    (function () {
+      try {
+        var saved = localStorage.getItem('spertable-theme');
+        var theme = saved === 'light' || saved === 'dark'
+          ? saved
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>SPERTABLE | Local Photo Organizer</title>
+  <link rel="stylesheet" href="src/css/tokens.css">
+  <link rel="stylesheet" href="src/css/base.css">
+  <link rel="stylesheet" href="src/css/layout.css">
+  <link rel="stylesheet" href="src/css/responsive.css">
+  <link rel="stylesheet" href="src/css/shell.css">
+</head>
+<body>
+  <header class="menubar" aria-label="Application menu">
+    <div class="menubar-left">
+      <img src="assets/favicon.svg" alt="" width="14" height="14" class="menubar-mark" aria-hidden="true">
+      <div class="menubar-menu">
+        <button type="button" id="menu-file-btn" class="menubar-item" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-file">File</button>
+        <div id="menu-file" class="menu-popup" role="menu" aria-labelledby="menu-file-btn" hidden>
+          <button type="button" class="menu-item" role="menuitem" data-menu-action="open-folder">Open Folder<span class="menu-shortcut">O</span></button>
+          <button type="button" class="menu-item" role="menuitem" data-menu-action="sample">Try Sample Photos</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-menu-action="about" id="menu-about-item">About SPERTABLE</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" class="menu-item" role="menuitem" data-menu-action="close-window" id="menu-close-window">Close Window</button>
+        </div>
+      </div>
+      <div class="menubar-menu">
+        <button type="button" id="menu-view-btn" class="menubar-item" aria-haspopup="menu" aria-expanded="false" aria-controls="menu-view">View</button>
+        <div id="menu-view" class="menu-popup" role="menu" aria-labelledby="menu-view-btn" hidden>
+          <button type="button" class="menu-item" role="menuitem" data-menu-action="toggle-theme">Toggle Light or Dark Mode</button>
+          <button type="button" class="menu-item" role="menuitem" data-menu-action="fullscreen" id="menu-fullscreen-item" aria-pressed="false"><span id="menu-fullscreen-label">Enter Fullscreen</span></button>
+        </div>
+      </div>
+      <div class="menubar-menu shortcut-anchor">
+        <button type="button" id="shortcut-btn" class="menubar-item" aria-expanded="false" aria-controls="shortcut-pop">Shortcut</button>
+        <div id="shortcut-pop" class="shortcut-pop" role="region" aria-label="Keyboard shortcuts and icon legend" hidden>
+          <h2>Keyboard</h2>
+          <dl class="keys">
+            <div><dt><kbd class="keycap">Left</kbd> <kbd class="keycap">Right</kbd></dt><dd>Previous or next photo</dd></div>
+            <div><dt><kbd class="keycap">1</kbd> to <kbd class="keycap">9</kbd></dt><dd>Move the photo to destination 1 to 9</dd></div>
+            <div><dt><kbd class="keycap">Del</kbd> or <kbd class="keycap">Backspace</kbd></dt><dd>Move the photo to _Trash</dd></div>
+            <div><dt><kbd class="keycap">Ctrl</kbd> + <kbd class="keycap">Z</kbd></dt><dd>Undo the last move or restore</dd></div>
+            <div><dt><kbd class="keycap">Z</kbd></dt><dd>Toggle zoom, fit or 200%</dd></div>
+            <div><dt><kbd class="keycap">G</kbd></dt><dd>Toggle Grab Hand or Tap Nav</dd></div>
+            <div><dt><kbd class="keycap">O</kbd></dt><dd>Open a local source folder</dd></div>
+            <div><dt><kbd class="keycap">?</kbd></dt><dd>Open or close this panel</dd></div>
+            <div><dt><kbd class="keycap">Esc</kbd></dt><dd>Close this panel or a menu</dd></div>
+          </dl>
+          <p class="shortcut-note">On macOS, use Cmd where Ctrl is shown.</p>
+          <h2>Icons</h2>
+          <ul class="legend">
+            <li>
+              <span class="glyph"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.58l1.2 1.2a2 2 0 0 0 1.4.58H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+              <span><strong>Folder</strong>: open a source folder or pin a destination</span>
+            </li>
+            <li>
+              <span class="glyph"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span><strong>Chevron</strong>: previous or next photo</span>
+            </li>
+            <li>
+              <span class="glyph"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 20l-4.2-4.2M8.2 11h5.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+              <span><strong>Magnifier</strong>: zoom out, reset, zoom in</span>
+            </li>
+            <li>
+              <span class="glyph"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 11V6a1.5 1.5 0 0 0-3 0v4m0-5a1.5 1.5 0 0 0-3 0v5m0-4a1.5 1.5 0 0 0-3 0v6l-1.6-2a1.5 1.5 0 1 0-2.3 1.9l3.7 4.9A5 5 0 0 0 12.8 21h1.7a5 5 0 0 0 5-5v-5a1.5 1.5 0 0 0-1.5-1.5A1.5 1.5 0 0 0 18 11z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span><strong>Hand</strong>: Grab Hand mode, drag to pan</span>
+            </li>
+            <li>
+              <span class="glyph"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span><strong>Tap Nav arrows</strong>: tap left or right to change photo</span>
+            </li>
+            <li>
+              <span class="glyph"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span><strong>Trash</strong>: move the photo to _Trash</span>
+            </li>
+            <li>
+              <span class="glyph"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.4 6.4 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+              <span><strong>Moon / sun</strong>: switch appearance</span>
+            </li>
+            <li>
+              <span class="glyph glyph-lights" aria-hidden="true"><span class="dot dot-close"></span><span class="dot dot-min"></span><span class="dot dot-zoom"></span></span>
+              <span><strong>Traffic lights</strong>: close, minimize, fullscreen</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="menubar-right">
+      <button type="button" id="reset-folders-btn" class="menubar-item menubar-reset" title="Forget saved folders and return to the start screen">Reset</button>
+      <time id="menubar-clock" class="menubar-clock"></time>
+    </div>
+  </header>
+
+  <div class="desk" id="desk">
+    <button type="button" id="reopen-window-btn" class="reopen-window" hidden>
+      <img src="assets/icon.svg" alt="" width="34" height="34" class="reopen-mark" aria-hidden="true">
+      <span>SPERTABLE</span>
+    </button>
+
+    <div class="window" id="app-window">
+      <div class="titlebar">
+        <div class="titlebar-lights" role="group" aria-label="Window controls">
+          <button type="button" id="window-close-btn" class="traffic-light light-close" aria-label="Close window"></button>
+          <button type="button" id="window-min-btn" class="traffic-light light-min" aria-label="Minimize window" aria-pressed="false"></button>
+          <button type="button" id="window-max-btn" class="traffic-light light-max" aria-label="Enter fullscreen" aria-pressed="false"></button>
+        </div>
+
+        <div class="titlebar-title">
+          <h1 id="brand-wordmark" class="wordmark">SPERTABLE</h1>
+        </div>
+
+        <div class="titlebar-actions">
+          <button type="button" id="open-folder-btn" class="btn btn-surface folder-trigger" aria-label="Open local folder">
+            <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M3 7a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.58l1.2 1.2a2 2 0 0 0 1.4.58H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            <span id="active-folder-label" class="folder-trigger-text">Open Local Folder</span>
+          </button>
+          <span id="demo-mode-tag" class="mode-note" hidden>Sample photos</span>
+
+          <div class="menubar-menu sort-anchor">
+            <button type="button" id="sort-btn" class="btn btn-surface sort-trigger" aria-expanded="false" aria-controls="sort-pop" title="Sort and filter photos">
+              <span class="sort-trigger-label">Sort</span>
+              <span id="sort-trigger-value" class="sort-trigger-value">Name</span>
+              <span id="sort-filter-count" class="count-chip" hidden>0</span>
+              <svg class="icon sort-chevron" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <div id="sort-pop" class="menu-popup sort-pop" role="group" aria-label="Sort and filter photos" hidden>
+              <h2 class="popup-heading">Sort</h2>
+              <div class="seg sort-seg" role="radiogroup" aria-label="Sort order">
+                <label><input type="radio" name="sort-order" value="name" checked><span>Name</span></label>
+                <label><input type="radio" name="sort-order" value="newest"><span>Newest</span></label>
+                <label><input type="radio" name="sort-order" value="oldest"><span>Oldest</span></label>
+                <label><input type="radio" name="sort-order" value="largest"><span>Largest</span></label>
+              </div>
+              <div class="menu-sep" role="separator"></div>
+              <h2 class="popup-heading">Color filter</h2>
+              <div id="filter-colors" class="filter-row" role="group" aria-label="Filter by color tag"></div>
+              <h2 class="popup-heading">Technical filter</h2>
+              <div id="filter-tech" class="filter-row" role="group" aria-label="Filter by technical tag"></div>
+              <div class="menu-sep" role="separator"></div>
+              <button type="button" id="clear-filters-btn" class="menu-item" disabled>Clear filters</button>
+            </div>
+          </div>
+
+          <button type="button" id="theme-toggle-btn" class="btn btn-ghost btn-icon" aria-label="Switch to dark mode" title="Toggle light or dark mode">
+            <svg id="theme-icon-sun" class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" hidden>
+              <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <svg id="theme-icon-moon" class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M20 14.5A8 8 0 1 1 9.5 4a6.4 6.4 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            <span id="theme-toggle-label" class="sr-only">Dark</span>
+          </button>
+
+          <button type="button" id="dock-toggle-btn" class="btn btn-surface dock-toggle" aria-expanded="false" aria-controls="destinations-dock">
+            <span>Folders</span>
+            <span id="dock-toggle-count" class="count-chip">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="workspace window-body">
+        <main class="stage-column content">
+          <div id="error-banner" class="error-banner" role="alert" hidden>
+            <span id="error-banner-text"></span>
+            <button type="button" id="error-dismiss-btn" class="btn btn-ghost btn-sm" aria-label="Dismiss error">Dismiss</button>
+          </div>
+
+          <div id="restore-banner" class="restore-banner" role="status" hidden>
+            <span class="restore-banner-text">Previous folders are saved from your last session.</span>
+            <button type="button" id="restore-workspace-btn" class="btn btn-accent btn-sm">Reconnect</button>
+          </div>
+
+          <section class="stage-section" aria-label="Photo preview">
+            <div id="stage-viewport" class="stage-viewport">
+              <div id="stage-tags" class="stage-tags" aria-live="polite" hidden></div>
+
+              <button type="button" id="prev-photo-btn" class="stage-nav stage-nav-prev" aria-label="Previous photo" title="Previous photo" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+
+              <div id="stage-loading" class="state-card" aria-live="polite" hidden>
+                <p class="state-title">Loading photos...</p>
+                <p class="state-body">Reading images from the selected folder.</p>
+              </div>
+
+              <div id="stage-empty" class="state-card">
+                <h2 id="empty-title" class="state-title">Open a local photo folder</h2>
+                <p id="empty-body" class="state-body">Open a folder in Chrome or Edge to preview photos, move selects into folders, and sort without a server.</p>
+                <p id="browser-support-warning" class="state-warning" hidden>Direct local folder access requires Chrome or Edge opened directly from disk (not inside a restricted iframe). You can still try sample photos below.</p>
+                <div class="state-actions">
+                  <button type="button" id="empty-open-btn" class="btn btn-accent">Open Local Folder</button>
+                  <button type="button" id="try-sample-btn" class="btn btn-surface">Try Sample Photos</button>
+                  <button type="button" id="empty-back-btn" class="btn btn-surface" hidden>Back to Source Folder</button>
+                  <button type="button" id="empty-undo-btn" class="btn btn-surface" hidden>Undo Last Action</button>
+                  <button type="button" id="empty-clear-filter-btn" class="btn btn-surface" hidden>Clear Filters</button>
+                </div>
+                <p id="empty-note" class="state-note">Deleted photos move to a _Trash subfolder you can inspect and restore from anytime.</p>
+              </div>
+
+              <div id="photo-frame" class="photo-frame" hidden>
+                <img id="stage-photo" class="stage-photo" alt="" width="1200" height="900" fetchpriority="high" decoding="sync" draggable="false">
+              </div>
+
+              <button type="button" id="next-photo-btn" class="stage-nav stage-nav-next" aria-label="Next photo" title="Next photo" hidden>
+                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                  <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <div id="stage-bar" class="stage-bar" hidden>
+              <div class="photo-meta">
+                <span id="photo-counter" class="meta-counter">0 / 0</span>
+                <div class="meta-details">
+                  <span id="photo-name" class="meta-name"></span>
+                  <span id="photo-specs" class="meta-specs"></span>
+                  <span id="photo-exif" class="meta-exif"></span>
+                </div>
+              </div>
+
+              <div class="stage-actions">
+                <div class="zoom-group" role="group" aria-label="Zoom controls">
+                  <button type="button" id="zoom-out-btn" class="btn btn-ghost btn-icon" aria-label="Zoom out" title="Zoom out">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M20 20l-4.2-4.2M8.2 11h5.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                  <button type="button" id="zoom-fit-btn" class="btn btn-ghost btn-sm meta-zoom" aria-label="Reset zoom to fit" title="Reset zoom to fit">100%</button>
+                  <button type="button" id="zoom-in-btn" class="btn btn-ghost btn-icon" aria-label="Zoom in" title="Zoom in">
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                      <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M20 20l-4.2-4.2M11 8.2v5.6M8.2 11h5.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                  </button>
+                </div>
+
+                <button type="button" id="grab-hand-btn" class="btn btn-surface btn-sm hand-toggle" aria-pressed="true" aria-label="Grab hand mode active. Press G to switch to tap navigation." title="Grab Hand mode (G)">
+                  <svg id="hand-icon-grab" class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path d="M18 11V6a1.5 1.5 0 0 0-3 0v4m0-5a1.5 1.5 0 0 0-3 0v5m0-4a1.5 1.5 0 0 0-3 0v6l-1.6-2a1.5 1.5 0 1 0-2.3 1.9l3.7 4.9A5 5 0 0 0 12.8 21h1.7a5 5 0 0 0 5-5v-5a1.5 1.5 0 0 0-1.5-1.5A1.5 1.5 0 0 0 18 11z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <svg id="hand-icon-nav" class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" hidden>
+                    <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span id="grab-hand-label">Grab</span>
+                  <kbd class="keycap">G</kbd>
+                </button>
+
+                <button type="button" id="trash-btn" class="btn btn-danger" aria-label="Move active photo to _Trash subfolder" title="Move active photo to _Trash subfolder">
+                  <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span id="trash-btn-label">Move to _Trash</span>
+                  <kbd class="keycap keycap-danger">Del</kbd>
+                </button>
+
+                <button type="button" id="restore-btn" class="btn btn-accent" hidden>
+                  <span>Restore Photo</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="filmstrip-section" aria-label="Folder thumbnails">
+            <div id="filmstrip" class="filmstrip" role="list"></div>
+          </section>
+        </main>
+
+        <div id="dock-backdrop" class="dock-backdrop" hidden></div>
+
+        <aside id="destinations-dock" class="dock" aria-label="Library sidebar">
+          <section class="tag-pane" aria-labelledby="tags-title">
+            <div class="tag-pane-head">
+              <h2 id="tags-title" class="pane-title">Tags</h2>
+              <button type="button" id="tag-clear-btn" class="tag-clear" disabled>Clear</button>
+            </div>
+            <div class="tag-group">
+              <p class="tag-group-label">Color</p>
+              <div id="tag-color-group" class="tag-colors" role="group" aria-label="Color tags"></div>
+            </div>
+            <div class="tag-group">
+              <p class="tag-group-label">Technical</p>
+              <div id="tag-tech-group" class="tag-tech" role="group" aria-label="Technical tags"></div>
+            </div>
+          </section>
+
+          <div class="dock-header">
+            <div class="dock-title-group">
+              <h2 class="dock-title">Destinations</h2>
+              <span id="destinations-count" class="dock-count">0</span>
+            </div>
+            <div class="dock-header-actions">
+              <button type="button" id="add-dest-btn" class="btn btn-accent btn-sm">Add Folder</button>
+              <button type="button" id="dock-close-btn" class="btn btn-ghost btn-icon dock-close" aria-label="Close destinations panel" title="Close destinations panel">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <p class="dock-hint">Click a folder, press keys 1 to 9, or drag the photo onto a target.</p>
+
+          <div id="destinations-list" class="destinations-list" role="list"></div>
+
+          <div id="destinations-empty" class="dock-empty">
+            <p class="dock-empty-title">No destination folders yet</p>
+            <p class="dock-empty-body">Open a source folder, then pin subfolders or any folder on your computer.</p>
+            <button type="button" id="empty-add-dest-btn" class="btn btn-surface">Add Destination Folder</button>
+          </div>
+
+          <button type="button" id="trash-view-btn" class="btn btn-surface trash-view-btn" disabled>
+            <span class="trash-view-left">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="trash-view-label">View _Trash</span>
+            </span>
+            <span id="trash-count" class="count-chip">0</span>
+          </button>
+
+          <div id="last-action-card" class="last-action-card" hidden>
+            <div class="last-action-text">
+              <span class="last-action-label">Last action</span>
+              <span id="last-action-summary" class="last-action-summary"></span>
+            </div>
+            <button type="button" id="dock-undo-btn" class="btn btn-surface btn-sm">Undo</button>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="statusbar">
+        <span id="status-folder-path" class="status-path">No folder open</span>
+        <span id="status-engine" class="status-engine">SPERTABLE V2.1 | Local browser mode | Files stay on your device</span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message" class="toast-message"></span>
+    <button type="button" id="toast-undo-btn" class="btn btn-accent btn-sm" hidden>Undo</button>
+  </div>
+
+  <dialog id="add-folder-dialog" class="dialog" aria-labelledby="add-folder-title">
+    <div class="dialog-header">
+      <h2 id="add-folder-title" class="dialog-title">Add Destination Folder</h2>
+      <button type="button" id="add-folder-close" class="btn btn-ghost btn-icon" aria-label="Close add folder dialog" title="Close add folder dialog">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="dialog-body">
+      <div>
+        <button type="button" id="pick-any-folder-btn" class="btn btn-accent btn-full">Pick Any Folder on Computer</button>
+        <p id="pick-any-hint" class="dialog-hint">Uses your browser folder picker to pin a folder anywhere on disk.</p>
+      </div>
+
+      <div>
+        <p class="section-label">Existing subfolders inside active source</p>
+        <div id="subfolder-list" class="dir-list" role="list"></div>
+      </div>
+
+      <form id="mkdir-form" class="mkdir-form">
+        <label for="mkdir-input" class="mkdir-label">New subfolder (created inside active source and pinned)</label>
+        <div class="mkdir-row">
+          <input id="mkdir-input" class="text-input" type="text" autocomplete="off" placeholder="Folder name (e.g. Selects)">
+          <button type="submit" id="mkdir-submit-btn" class="btn btn-surface">Create &amp; Pin</button>
+        </div>
+      </form>
+
+      <p id="dialog-error" class="dialog-error" role="alert" hidden></p>
+    </div>
+
+    <div class="dialog-footer">
+      <button type="button" id="add-folder-cancel" class="btn btn-ghost">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="about-dialog" class="dialog dialog-sm" aria-labelledby="about-title">
+    <div class="dialog-header">
+      <h2 id="about-title" class="dialog-title">About SPERTABLE</h2>
+      <button type="button" id="about-close" class="btn btn-ghost btn-icon" aria-label="Close about dialog" title="Close about dialog">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="dialog-body about-body">
+      <div class="about-identity">
+        <img src="assets/icon.svg" alt="" width="52" height="52" class="about-mark">
+        <p class="about-version">Version 2.1 (Stable)</p>
+      </div>
+      <section class="about-block">
+        <h3 class="about-heading">Personal Use Only Software</h3>
+        <p>SPERTABLE is personal use only software. It is not for sale or rent, and it must not be commercialized.</p>
+        <p>It is a photo organizer: one table of photos where you move images into specific folders or delete them. It runs entirely in your browser.</p>
+      </section>
+      <section class="about-block">
+        <h3 class="about-heading">Developer</h3>
+        <p>&copy; 2026 Rey Florencio &bull; &copy; 2026 Ninetyn Innovations</p>
+      </section>
+      <section class="about-block">
+        <h3 class="about-heading">Part of SPERPACK SOFTWARE</h3>
+        <p>Part of SPERPACK SOFTWARE by Ninetyn Innovations (Temporary Contract for Perum Percetakan Uang RI).</p>
+      </section>
+      <section class="about-block">
+        <h3 class="about-heading">Questions</h3>
+        <p>Email <a class="about-link" href="mailto:ninetyninesec@gmail.com">ninetyninesec@gmail.com</a>.</p>
+      </section>
+    </div>
+
+    <div class="dialog-footer">
+      <button type="button" id="about-done" class="btn btn-accent">Done</button>
+    </div>
+  </dialog>
+
+  <script defer src="src/js/config.js"></script>
+  <script defer src="src/js/physics.js"></script>
+  <script defer src="src/js/state.js"></script>
+  <script defer src="src/js/fs.js"></script>
+  <script defer src="src/js/persist.js"></script>
+  <script defer src="src/js/tags.js"></script>
+  <script defer src="src/js/sample.js"></script>
+  <script defer src="src/js/exif.js"></script>
+  <script defer src="src/js/render.js"></script>
+  <script defer src="src/js/gestures.js"></script>
+  <script defer src="src/js/actions.js"></script>
+  <script defer src="src/js/app.js"></script>
+  <script defer src="src/js/shell.js"></script>
+</body>
+</html>

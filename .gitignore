@@ -1,0 +1,17 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs and local temp
+*.log
+tmp/
+
+# Runtime photo folders created by the app
+_Trash/

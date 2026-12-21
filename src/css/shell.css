@@ -1,0 +1,657 @@
+/*
+  Desktop shell: menubar, desk, window, titlebar, sidebar, statusbar.
+  Loaded after layout.css so it owns the window anatomy.
+*/
+
+body {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, var(--wall-1), var(--wall-2));
+  overflow: hidden;
+}
+
+/* ---------- Menu bar (glass surface 1 of 2) ---------- */
+
+.menubar {
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--chrome);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 0.5px solid var(--sep);
+  position: relative;
+  z-index: 40;
+}
+
+.menubar-left,
+.menubar-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.menubar-mark {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.menubar-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.menubar-item {
+  height: 22px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 12px var(--font-ui);
+  white-space: nowrap;
+}
+
+.menubar-item:hover,
+.menubar-item[aria-expanded="true"] {
+  background: var(--hover);
+}
+
+.menubar-clock {
+  font-size: 11.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  padding-right: 2px;
+  white-space: nowrap;
+}
+
+/* Popup menus */
+
+.menu-popup {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  min-width: 216px;
+  padding: 5px;
+  border-radius: 8px;
+  border: 0.5px solid var(--sep);
+  background: var(--card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  z-index: 60;
+}
+
+.sort-pop {
+  left: auto;
+  right: 0;
+  width: min(92vw, 320px);
+  max-height: min(440px, calc(100dvh - 160px));
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink);
+  font: 400 13px var(--font-ui);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.menu-item:focus-visible {
+  background: var(--hover);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.menu-item:disabled {
+  opacity: 0.45;
+}
+
+.menu-shortcut {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.menu-sep {
+  height: 0.5px;
+  margin: 5px 8px;
+  background: var(--sep);
+}
+
+/* Shortcut panel: the reference view, anchored under the menu bar. */
+
+.shortcut-anchor {
+  position: relative;
+}
+
+.shortcut-pop {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  width: min(92vw, 440px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-radius: 8px;
+  border: 0.5px solid var(--sep);
+  background: var(--card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  z-index: 60;
+}
+
+.shortcut-pop h2 {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.shortcut-pop h2:not(:first-child) {
+  margin-top: 18px;
+}
+
+.keys {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.keys > div {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.keys dt {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.keys dd {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.shortcut-note {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.legend .glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--ink-2);
+}
+
+.legend .glyph svg {
+  width: 16px;
+  height: 16px;
+}
+
+.legend strong {
+  font-weight: 600;
+}
+
+.glyph-lights {
+  gap: 3px;
+}
+
+.glyph-lights .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: block;
+}
+
+.dot-close { background: #FF5F57; }
+.dot-min { background: #FEBC2E; }
+.dot-zoom { background: #28C840; }
+
+/* ---------- Desk and window ---------- */
+
+.desk {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px;
+  position: relative;
+}
+
+.desk.is-fullscreen {
+  padding: 0;
+}
+
+.window {
+  width: 100%;
+  max-width: 1180px;
+  height: min(880px, calc(100dvh - 28px - 52px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--window);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.28), 0 30px 70px -18px rgba(0, 0, 0, 0.5);
+}
+
+.window.is-fullscreen {
+  width: 100%;
+  max-width: none;
+  height: calc(100dvh - 28px);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.window.is-minimized {
+  height: 52px;
+  align-self: flex-end;
+}
+
+.window.is-minimized .window-body,
+.window.is-minimized .statusbar {
+  display: none;
+}
+
+/* Clear the menubar, desk padding and titlebar so the toast never covers controls. */
+.toast {
+  top: 118px;
+}
+
+.reopen-window {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px var(--font-ui);
+}
+
+.reopen-window:hover {
+  background: var(--hover);
+}
+
+.reopen-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: block;
+}
+
+/* ---------- Titlebar ---------- */
+
+.titlebar {
+  height: 52px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--window);
+  border-bottom: 0.5px solid var(--sep);
+}
+
+/* 24px hit areas per dot, so the visible dot gap is 12px instead of 8px. */
+.titlebar-lights {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.traffic-light {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.traffic-light::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--light);
+}
+
+.traffic-light::after {
+  position: absolute;
+  inset: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 9px/1 var(--font-ui);
+  color: rgba(0, 0, 0, 0.55);
+  opacity: 0;
+}
+
+.titlebar-lights:hover .traffic-light::after,
+.traffic-light:focus-visible::after {
+  opacity: 1;
+}
+
+.light-close { --light: #FF5F57; }
+.light-close::after { content: "\00d7"; }
+.light-min { --light: #FEBC2E; }
+.light-min::after { content: "\2212"; }
+.light-max { --light: #28C840; }
+.light-max::after { content: "\002b"; }
+
+.traffic-light:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.titlebar-title {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.titlebar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.titlebar-actions .folder-trigger {
+  max-width: 240px;
+}
+
+/* ---------- Window body ---------- */
+
+.window-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.window-body > .content {
+  order: 2;
+}
+
+.window-body > .dock {
+  order: 1;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dock {
+  height: 100%;
+  border-left: 0;
+  border-right: 0.5px solid var(--sep);
+}
+
+/* ---------- Stage inside the window ---------- */
+
+.stage-viewport {
+  padding: 20px 52px 92px;
+}
+
+/* The frame owns the whole stage so the photo can never outgrow the window. */
+.photo-frame {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.stage-photo {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-photo);
+}
+
+/* No photos means no filmstrip strip, and the empty dock card sits under its hint. */
+.filmstrip-section:has(.filmstrip:empty) {
+  display: none;
+}
+
+.destinations-list:empty {
+  flex: 0 0 auto;
+}
+
+/* ---------- About dialog ---------- */
+
+.about-body {
+  gap: 16px;
+}
+
+.about-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.about-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+}
+
+.about-version {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.about-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.about-heading {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.about-block p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.about-link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.about-link:hover {
+  color: var(--accent);
+}
+
+/* ---------- Small screens: stack the sidebar, then drop the desktop chrome ---------- */
+
+@media (max-width: 899px) {
+  body {
+    overflow: auto;
+  }
+
+  .toast {
+    top: 106px;
+  }
+
+  .desk {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .window {
+    height: auto;
+    max-height: none;
+  }
+
+  .window.is-fullscreen {
+    height: auto;
+  }
+
+  .window-body {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .window-body > .content {
+    order: 1;
+    overflow: visible;
+  }
+
+  .window-body > .dock {
+    order: 2;
+    width: 100%;
+    height: auto;
+    border-right: 0;
+    border-top: 0.5px solid var(--sep);
+  }
+
+  .stage-section {
+    height: 60dvh;
+    min-height: 320px;
+  }
+
+  .destinations-list {
+    overflow: visible;
+  }
+
+  .menubar,
+  .dock {
+    background: var(--window);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 759px) {
+  .menubar {
+    display: none;
+  }
+
+  /* The sort popover becomes a bottom sheet where the menu bar is gone. */
+  .sort-pop {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    top: auto;
+    width: auto;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .toast {
+    top: 132px;
+  }
+
+  .titlebar {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .titlebar-lights {
+    display: none;
+  }
+
+  .titlebar-title {
+    justify-content: flex-start;
+  }
+
+  .titlebar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 639px) {
+  .desk {
+    padding: 8px;
+  }
+
+  .window {
+    border-radius: 10px;
+  }
+
+  .stage-section {
+    min-height: 52dvh;
+  }
+}

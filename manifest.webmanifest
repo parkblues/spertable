@@ -1,0 +1,26 @@
+{
+  "name": "SPERTABLE",
+  "short_name": "SPERTABLE",
+  "description": "Local browser photo organizer for previewing images, moving selects to folders, and sending rejects to a recoverable _Trash subfolder.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ECECEE",
+  "theme_color": "#CFDCE8",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

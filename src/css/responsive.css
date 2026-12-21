@@ -1,0 +1,145 @@
+/* Touch targets: 44px on coarse pointers, the pointer minimum stays in base.css. */
+@media (pointer: coarse) {
+  .btn,
+  .btn-icon,
+  .btn-sm,
+  .text-input,
+  .dir-item,
+  .dest-unpin-btn,
+  .hand-toggle,
+  .menubar-item,
+  .menu-item {
+    min-height: 44px;
+  }
+
+  .btn-icon,
+  .dest-unpin-btn {
+    min-width: 44px;
+    width: 44px;
+  }
+
+  .tag-color,
+  .tag-tech-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tag-tech-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (max-width: 640px) {
+  .stage-viewport {
+    padding: 12px 12px 156px;
+  }
+
+  .stage-nav {
+    top: 12px;
+    transform: none;
+    width: 44px;
+    height: 44px;
+  }
+
+  .stage-nav:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .stage-tags {
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .stage-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+    bottom: 8px;
+    width: calc(100% - 16px);
+  }
+
+  .stage-actions {
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .zoom-group .btn-icon {
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .meta-zoom {
+    min-width: 48px;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  .meta-exif {
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  .hand-toggle {
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .hand-toggle .keycap {
+    display: none;
+  }
+
+  .btn-danger {
+    padding: 0 10px;
+    min-height: 44px;
+  }
+
+  .keycap-danger {
+    display: none;
+  }
+
+  .statusbar {
+    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+  }
+
+  .status-engine {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .menubar,
+  .dock {
+    background: var(--window);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .menubar,
+  .dock,
+  .stage-bar,
+  .toast,
+  .dest-row,
+  .state-card,
+  .dialog {
+    background: var(--window);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 2px solid var(--text-primary);
+  }
+}
