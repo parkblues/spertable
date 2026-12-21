@@ -576,6 +576,7 @@ SPERTABLE is a local photo organizer built in this language. These notes record 
 - Full window shell: 28px menu bar, 1180px window, 52px titlebar, 292px sidebar, 30px status bar, 26px desk padding.
 - The sidebar stacks under the content below 900px. The menu bar and traffic lights hide below 760px.
 - The three traffic light dots are the only chrome color outside the neutral palette and the single accent.
+- Stage bar controls share one 30px height. State cards never show the loading and empty cards together. Long folder names wrap in cards and ellipsize in the sidebar.
 
 ### Tags
 Color tags are the only saturated UI color besides the accent:

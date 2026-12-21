@@ -112,6 +112,7 @@
     el.trashViewLabel.textContent = state.viewingTrash
       ? 'Back to ' + (state.sourceDir ? state.sourceDir.name : 'Source')
       : 'View ' + trashName;
+    el.trashViewBtn.title = el.trashViewLabel.textContent;
     el.trashCount.textContent = String(state.trashCount || 0);
 
     el.trashBtn.hidden = state.viewingTrash;
@@ -123,6 +124,7 @@
       el.stageBar.hidden = true;
       el.prevPhotoBtn.hidden = true;
       el.nextPhotoBtn.hidden = true;
+      el.stageLoading.hidden = true;
       el.stageEmpty.hidden = false;
       el.emptyClearFilterBtn.hidden = true;
 

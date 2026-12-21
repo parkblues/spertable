@@ -24,6 +24,15 @@
     height: 44px;
   }
 
+  .zoom-group .btn {
+    min-height: 44px;
+  }
+
+  .zoom-group .btn-icon {
+    width: 44px;
+    min-width: 44px;
+  }
+
   .tag-tech-btn svg {
     width: 18px;
     height: 18px;

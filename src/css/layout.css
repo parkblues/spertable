@@ -247,6 +247,14 @@
   gap: 8px;
 }
 
+/* Folder names can be long, so state buttons wrap instead of escaping the card. */
+.state-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
 /* Floating control bar: solid card, one overlay shadow (no glass). */
 .stage-bar {
   position: absolute;
@@ -336,18 +344,39 @@
 .zoom-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 2px;
+  gap: 0;
+  padding: 0;
   border-radius: var(--radius-md);
   border: 0.5px solid var(--border-control);
   background: var(--control);
+  overflow: hidden;
+}
+
+/* Inner buttons sit flush so the whole group is exactly 30px tall. */
+.zoom-group .btn {
+  min-height: 28px;
+  border-radius: 0;
+}
+
+.zoom-group .btn:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.zoom-group .btn:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.zoom-group .btn-icon {
+  width: 28px;
+  min-width: 28px;
 }
 
 .meta-zoom {
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-variant-numeric: tabular-nums;
-  min-width: 52px;
+  min-width: 48px;
+  min-height: 28px;
 }
 
 .filmstrip-section {
@@ -597,6 +626,15 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+#trash-view-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .trash-view-btn.is-active {

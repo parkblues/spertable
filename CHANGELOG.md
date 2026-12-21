@@ -21,6 +21,11 @@ All notable changes to SPERTABLE are documented in this file.
 - The native select styling, now unused.
 - The bundled Plus Jakarta Sans files, unused since the system font stack.
 
+### Fixed
+- The loading card no longer stays visible behind the empty state.
+- Long folder names wrap inside state-card buttons and ellipsize in the sidebar trash button.
+- Stage bar controls share one 30px height.
+
 ## [2.0.0] - 2026-12-21
 
 **SPERTABLE V.2 (Stable)**
