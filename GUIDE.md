@@ -71,6 +71,7 @@ If you change colors, check contrast against the rules in `DESIGN.md` (`>= 4.5:1
 | Window close, minimize, fullscreen, menus, clock | `src/js/shell.js` | `setClosed`, `setMinimized`, `setFullscreen`, `setupMenu`, `tick` |
 | About dialog open and close | `src/js/shell.js` | `data-menu-action="about"`, `#about-dialog`, `#about-close`, `#about-done` |
 | Color and technical tags, badges | `src/js/tags.js` | `setColor`, `toggleTech`, `clearTags`, `sync`, `decorateThumb`, `describe` |
+| Tag keyboard shortcuts | `src/js/tags.js` and `src/js/app.js` | `handleShortcut`, `COLOR_KEYS`, `TECH_KEYS` |
 | Tag storage key and per-photo key | `src/js/tags.js` | `STORAGE_KEY`, `keyFor` |
 | Saved folder handles | `src/js/persist.js` | `loadWorkspace`, `saveWorkspace`, `clearWorkspace` |
 | Restore and Reset folders | `src/js/actions.js` and `src/js/shell.js` | `initWorkspaceRestore`, `restoreSavedWorkspace`, `resetSavedWorkspace`, `#reset-folders-btn` |

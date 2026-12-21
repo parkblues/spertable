@@ -109,8 +109,13 @@ For example, selecting Cyan, Magenta, and Blurry shows photos that are *(Cyan or
 | Close dialog or menu | <kbd>Esc</kbd> |
 
 ## Technical notes
+| Tag Cyan, Magenta, Yellow, Purple | `Q` / `W` / `E` / `R` |
+| Tag Blurry, Over Exposure, Under Exposure | `\` / `]` / `[` |
+| Tag Noisy, Invalid Photo | `P` / `I` |
+| Open or close the shortcut panel | `?` |
+| Close dialog or menu | `Esc` |
 
-### Browser support
+Pressing the active color again clears it. A technical tag key toggles that tag.
 
 | Capability | Chrome and Edge | Other modern browsers |
 | --- | :---: | :---: |

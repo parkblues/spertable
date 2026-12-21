@@ -40,6 +40,15 @@
     }
   ];
 
+  var COLOR_KEYS = ['q', 'w', 'e', 'r'];
+  var TECH_KEYS = {
+    '\\': 'blurry',
+    ']': 'overexposure',
+    '[': 'underexposure',
+    'p': 'noisy',
+    'i': 'invalid'
+  };
+
   var store = {};
   var colorButtons = [];
   var techButtons = [];
@@ -316,18 +325,46 @@
     afterChange(photo);
   }
 
+  function techKey(id) {
+    for (var key in TECH_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(TECH_KEYS, key) && TECH_KEYS[key] === id) return key;
+    }
+    return '';
+  }
+
+  // Returns true when the key was a tag shortcut, so the caller can swallow it.
+  function handleShortcut(e) {
+    if (!e || e.ctrlKey || e.metaKey || e.altKey) return false;
+    var photo = S.state.photos[S.state.activeIndex];
+    if (!photo) return false;
+    var key = e.key;
+    if (typeof key !== 'string') return false;
+    if (key.length === 1) key = key.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(TECH_KEYS, key)) {
+      toggleTech(photo, TECH_KEYS[key]);
+      return true;
+    }
+    var colorIndex = COLOR_KEYS.indexOf(key);
+    if (colorIndex >= 0) {
+      setColor(photo, COLORS[colorIndex].id);
+      return true;
+    }
+    return false;
+  }
+
   function init() {
     load();
 
     var colorHost = document.getElementById('tag-color-group');
-    COLORS.forEach(function (c) {
+    COLORS.forEach(function (c, ci) {
+      var key = COLOR_KEYS[ci].toUpperCase();
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tag-color tag-' + c.id;
       btn.dataset.tagColor = c.id;
       btn.setAttribute('aria-pressed', 'false');
-      btn.setAttribute('aria-label', c.label + ' tag');
-      btn.title = c.label + ' tag';
+      btn.setAttribute('aria-label', c.label + ' tag, shortcut ' + key);
+      btn.title = c.label + ' tag (' + key + ')';
       var swatch = document.createElement('span');
       swatch.className = 'tag-swatch';
       btn.appendChild(swatch);
@@ -340,13 +377,14 @@
 
     var techHost = document.getElementById('tag-tech-group');
     TECH.forEach(function (t) {
+      var key = techKey(t.id);
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'tag-tech-btn';
       btn.dataset.tagTech = t.id;
       btn.setAttribute('aria-pressed', 'false');
-      btn.setAttribute('aria-label', t.label);
-      btn.title = t.label;
+      btn.setAttribute('aria-label', t.label + (key ? ', shortcut ' + key : ''));
+      btn.title = t.label + (key ? ' (' + key + ')' : '');
       btn.innerHTML = iconSvg(t.id);
       btn.addEventListener('click', function () {
         toggleTech(S.state.photos[S.state.activeIndex], t.id);
@@ -413,6 +451,7 @@
     getEntry: getEntry,
     matches: matches,
     clearFilters: clearFilters,
-    syncFilterChips: syncFilterChips
+    syncFilterChips: syncFilterChips,
+    handleShortcut: handleShortcut
   };
 })();

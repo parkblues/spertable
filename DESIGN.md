@@ -588,6 +588,7 @@ Color tags are the only saturated UI color besides the accent:
 | Purple | `#8E44AD` | `#B98AF0` |
 
 - One color tag per photo. Technical tags are multi-select.
+- Keys: `Q` `W` `E` `R` set Cyan, Magenta, Yellow, Purple. `\` `]` `[` set Blurry, Over Exposure, Under Exposure. `P` and `I` set Noisy and Invalid Photo. The same key clears a color or toggles a technical tag.
 - Technical tags use monochrome in-house SVG glyphs, 24 viewBox, 1.5 stroke: Blurry, Over Exposure, Under Exposure, Noisy, Invalid Photo.
 - A tag is never color alone. The stage pill carries an `aria-label`, the thumbnail button names its tags, and each technical tag has a distinct shape.
 - Badges: a 16px color corner on the thumbnail, a 12px glyph row on a 0.72 black scrim that wraps instead of shrinking, and a tag pill for the active photo on the stage. Filmstrip thumbnails are 72px so all five technical tags fit.

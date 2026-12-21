@@ -160,6 +160,11 @@
       // Block key repeat on move, trash, undo, and toggle keys to prevent accidental chains.
       if (e.repeat) return;
 
+      if (S.Tags && S.Tags.handleShortcut(e)) {
+        e.preventDefault();
+        return;
+      }
+
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         Actions.undoLastAction();

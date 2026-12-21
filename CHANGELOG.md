@@ -8,6 +8,7 @@ All notable changes to SPERTABLE are documented in this file.
 
 ### Added
 - GitHub Pages deployment workflow, `.nojekyll`, and `.gitignore` entries for OS, editor and runtime files.
+- Keyboard shortcuts for tags: `Q` `W` `E` `R` for Cyan, Magenta, Yellow and Purple, `\` `]` `[` for Blurry, Over Exposure and Under Exposure, `P` for Noisy, `I` for Invalid Photo.
 
 ### Changed
 - Color tags are now Cyan, Magenta, Yellow and Purple, each with light and dark values.
