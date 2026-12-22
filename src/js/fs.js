@@ -2,6 +2,7 @@
   'use strict';
 
   var S = window.Spertable = window.Spertable || {};
+  var countsSeq = 0;
 
   function hasFsApi() {
     return typeof window.showDirectoryPicker === 'function';
@@ -60,26 +61,49 @@
       });
     }
 
-    var results = [];
+    var entries = [];
     for await (var pair of dirHandle.entries()) {
-      var name = pair[0];
-      var handle = pair[1];
-      if (handle.kind !== 'file' || name.charAt(0) === '.') continue;
-      if (!exts[extOf(name)]) continue;
-      var file = await handle.getFile();
-      results.push({
-        name: name,
-        size: file.size,
-        mtimeMs: file.lastModified,
-        file: file,
-        url: URL.createObjectURL(file),
-        ownsUrl: true,
-        thumbUrl: null,
-        ownsThumbUrl: false,
-        dirHandle: dirHandle
-      });
+      entries.push(pair);
     }
-    return results;
+
+    // getFile() is an async browser round trip per file. A small worker pool keeps
+    // large folders from serializing one round trip after another.
+    var results = new Array(entries.length);
+    var cursor = 0;
+    async function readNext() {
+      while (cursor < entries.length) {
+        var index = cursor;
+        cursor += 1;
+        var name = entries[index][0];
+        var handle = entries[index][1];
+        if (handle.kind !== 'file' || name.charAt(0) === '.') continue;
+        if (!exts[extOf(name)]) continue;
+        try {
+          var file = await handle.getFile();
+          results[index] = {
+            name: name,
+            size: file.size,
+            mtimeMs: file.lastModified,
+            file: file,
+            url: URL.createObjectURL(file),
+            ownsUrl: true,
+            thumbUrl: null,
+            ownsThumbUrl: false,
+            dirHandle: dirHandle
+          };
+        } catch (e) {
+          results[index] = null;
+        }
+      }
+    }
+
+    var workers = [];
+    var workerCount = Math.min(8, entries.length);
+    for (var w = 0; w < workerCount; w += 1) {
+      workers.push(readNext());
+    }
+    await Promise.all(workers);
+    return results.filter(Boolean);
   }
 
   async function countPhotosInDir(dirHandle) {
@@ -204,9 +228,18 @@
 
     var srcFile = await srcFileHandle.getFile();
     var destFileHandle = await toDir.getFileHandle(unique.name, { create: true });
-    var writable = await destFileHandle.createWritable();
-    await writable.write(srcFile);
-    await writable.close();
+    var writable = null;
+    try {
+      writable = await destFileHandle.createWritable();
+      await writable.write(srcFile);
+      await writable.close();
+    } catch (writeErr) {
+      if (writable) {
+        try { await writable.abort(); } catch (abortErr) { /* already closed or aborted */ }
+      }
+      await toDir.removeEntry(unique.name).catch(function () {});
+      throw writeErr;
+    }
 
     var writtenFile = await destFileHandle.getFile();
     if (writtenFile.size !== srcFile.size) {
@@ -237,23 +270,41 @@
 
   async function refreshCounts() {
     var state = S.state;
-    for (var i = 0; i < state.destinations.length; i += 1) {
-      state.destinations[i].count = await countPhotosInDir(state.destinations[i].handle);
+    var run = ++countsSeq;
+
+    var dests = state.destinations.slice();
+    var destCounts = [];
+    for (var i = 0; i < dests.length; i += 1) {
+      destCounts.push(await countPhotosInDir(dests[i].handle));
     }
-    if (state.sourceDir && state.sourceDir.kind === 'virtual') {
-      state.trashCount = state.trashDir ? state.trashDir.files.length : 0;
-    } else if (state.sourceDir) {
+
+    var trashHandle = null;
+    var trashCount = 0;
+    if (state.sourceDir && state.sourceDir.kind !== 'virtual') {
       try {
-        var existingTrash = await state.sourceDir.getDirectoryHandle(S.CONFIG.TRASH_DIR_NAME, { create: false });
-        state.trashDir = existingTrash;
-        state.trashCount = await countPhotosInDir(existingTrash);
+        trashHandle = await state.sourceDir.getDirectoryHandle(S.CONFIG.TRASH_DIR_NAME, { create: false });
+        trashCount = await countPhotosInDir(trashHandle);
       } catch (e) {
-        state.trashDir = null;
-        state.trashCount = 0;
+        trashHandle = null;
+        trashCount = 0;
       }
-    } else {
-      state.trashCount = 0;
     }
+
+    // A newer refresh (after another folder action) wins over this result.
+    if (run !== countsSeq) return false;
+
+    for (var d = 0; d < destCounts.length; d += 1) {
+      if (state.destinations.indexOf(dests[d]) >= 0) dests[d].count = destCounts[d];
+    }
+    if (!state.sourceDir) {
+      state.trashCount = 0;
+    } else if (state.sourceDir.kind === 'virtual') {
+      state.trashCount = state.trashDir ? state.trashDir.files.length : 0;
+    } else {
+      state.trashDir = trashHandle;
+      state.trashCount = trashCount;
+    }
+    return true;
   }
 
   S.FS = {

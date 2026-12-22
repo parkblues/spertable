@@ -3,7 +3,6 @@
 
   var S = window.Spertable = window.Spertable || {};
   var NAME_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
-  var MOBILE_DOCK_QUERY = window.matchMedia('(max-width: 900px)');
 
   S.state = {
     mode: 'none', // 'none' | 'fs' | 'sample'
@@ -28,7 +27,6 @@
     loadSeq: 0,
     busyAction: false,
     sampleFolders: null,
-    lastDockTrigger: null,
     pendingWorkspace: null
   };
 
@@ -47,11 +45,6 @@
       themeToggleLabel: document.getElementById('theme-toggle-label'),
       themeIconSun: document.getElementById('theme-icon-sun'),
       themeIconMoon: document.getElementById('theme-icon-moon'),
-      dockToggleBtn: document.getElementById('dock-toggle-btn'),
-      dockToggleCount: document.getElementById('dock-toggle-count'),
-      dockBackdrop: document.getElementById('dock-backdrop'),
-      dock: document.getElementById('destinations-dock'),
-      dockCloseBtn: document.getElementById('dock-close-btn'),
       errorBanner: document.getElementById('error-banner'),
       errorBannerText: document.getElementById('error-banner-text'),
       errorDismissBtn: document.getElementById('error-dismiss-btn'),
@@ -225,56 +218,8 @@
     }
   }
 
-  // The sidebar stacks under the content below 900px, so it is never an
-  // off-canvas drawer and must never be made inert.
-  function isMobileDockViewport() {
-    return false;
-  }
-
-  // Keep the off-canvas mobile drawer unfocusable while closed so Tab never lands off-screen.
-  function syncDockInert() {
-    if (!S.el.dock) return;
-    var isOpen = S.el.dock.classList.contains('is-open');
-    var shouldInert = isMobileDockViewport() && !isOpen;
-    S.el.dock.inert = shouldInert;
-    if (shouldInert) {
-      S.el.dock.setAttribute('aria-hidden', 'true');
-    } else {
-      S.el.dock.removeAttribute('aria-hidden');
-    }
-  }
-
-  function setDockOpen(open) {
-    var wasOpen = S.el.dock.classList.contains('is-open');
-    var focusInsideDock = S.el.dock.contains(document.activeElement);
-
-    if (open && isMobileDockViewport() && !wasOpen) {
-      S.state.lastDockTrigger = document.activeElement;
-    }
-
-    S.el.dock.classList.toggle('is-open', open);
-    S.el.dockBackdrop.hidden = !open;
-    S.el.dockToggleBtn.setAttribute('aria-expanded', String(open));
-    syncDockInert();
-
-    if (isMobileDockViewport()) {
-      if (open && !wasOpen && S.el.dockCloseBtn) {
-        S.el.dockCloseBtn.focus();
-      } else if (!open && wasOpen && focusInsideDock) {
-        var restoreTarget = S.state.lastDockTrigger && typeof S.state.lastDockTrigger.focus === 'function'
-          ? S.state.lastDockTrigger
-          : S.el.dockToggleBtn;
-        if (restoreTarget && typeof restoreTarget.focus === 'function') {
-          restoreTarget.focus();
-        }
-        S.state.lastDockTrigger = null;
-      }
-    }
-  }
-
   S.Utils = {
     NAME_COLLATOR: NAME_COLLATOR,
-    MOBILE_DOCK_QUERY: MOBILE_DOCK_QUERY,
     cacheElements: cacheElements,
     extOf: extOf,
     stemOf: stemOf,
@@ -285,9 +230,6 @@
     clearError: clearError,
     showToast: showToast,
     loadSavedTheme: loadSavedTheme,
-    applyTheme: applyTheme,
-    isMobileDockViewport: isMobileDockViewport,
-    syncDockInert: syncDockInert,
-    setDockOpen: setDockOpen
+    applyTheme: applyTheme
   };
 })();

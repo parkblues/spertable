@@ -2,6 +2,26 @@
 
 All notable changes to SPERTABLE are documented in this file.
 
+## [2.2.0] - 2026-12-22
+
+**SPERTABLE V.2.2 (Stable)**
+
+### Fixed
+- Folder opening reads file handles in parallel, and destination/`_Trash` counts refresh in the background after the photos render.
+- EXIF reads start at 64 KB and grow only when a JPEG header could still hide APP1, with one cached read per photo, next-photo prefetch, and async stage decoding.
+- PNG and WebP EXIF is found after large image chunks by seeking chunk headers, so megabytes of pixels no longer hide it.
+- Camera data is no longer lost when a large ICC or XMP block pushes EXIF past the old 256 KB read limit, or when an EXIF segment crosses the read window.
+- Impossible EXIF dates such as `2024:02:31` are rejected instead of rolling into March.
+- Filmstrip thumbnails now share one decode promise per photo, decode at most two at a time on their own canvas, and ask for a downscaled decode where the browser supports it.
+- A cancelled pointer no longer commits a drop, trash, move, or photo change.
+- Arrow keys inside menus and popovers no longer change the photo.
+- Tap Nav keeps the current pan when switching photos, as the zoom comparison flow promises.
+- A failed copy fallback removes the partial destination file.
+- The Add Folder dialog opens immediately and fills its subfolder list asynchronously.
+- Pinning a folder renders right away, and its photo count fills in when ready.
+- Moving, trashing, or restoring a photo updates only that filmstrip item.
+- Removed the Folders toggle, dock close button, and dock backdrop, which had no visible effect.
+
 ## [2.1.0] - 2026-12-21
 
 **SPERTABLE V.2.1 (Stable)**

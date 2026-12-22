@@ -146,6 +146,15 @@
     frameSpring.animateTo(0, 0, { damping: 0.82, response: 0.38, vx: vel.vx, vy: vel.vy });
   }
 
+  // A cancelled pointer (browser scroll, lost capture) must never commit a drop or a swipe.
+  function cancelGesture(e) {
+    if (!activeGesture || (e && e.pointerId !== activeGesture.pointerId)) return;
+    activeGesture = null;
+    S.el.photoFrame.classList.remove('is-dragging');
+    clearDropHighlights();
+    if (frameSpring) frameSpring.animateTo(0, 0, { damping: 0.85, response: 0.35 });
+  }
+
   function initGestures() {
     var el = S.el;
     var rubberband = S.Physics.rubberband;
@@ -217,7 +226,7 @@
     });
 
     el.photoFrame.addEventListener('pointerup', finishGesture);
-    el.photoFrame.addEventListener('pointercancel', finishGesture);
+    el.photoFrame.addEventListener('pointercancel', cancelGesture);
     el.photoFrame.addEventListener('dblclick', function (e) {
       if (!S.state.grabHand) return;
       if (S.state.zoom > 1) {
@@ -258,6 +267,7 @@
     updateZoom: updateZoom,
     cancelActiveGesture: cancelActiveGesture,
     springTo: springTo,
-    setFrameImmediate: setFrameImmediate
+    setFrameImmediate: setFrameImmediate,
+    clampPan: clampPan
   };
 })();

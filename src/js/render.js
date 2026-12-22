@@ -3,7 +3,9 @@
 
   var S = window.Spertable = window.Spertable || {};
   var thumbObserver = null;
-  var thumbCanvas = null;
+  var THUMB_CONCURRENCY = 2;
+  var thumbQueue = [];
+  var thumbRunning = 0;
 
   function renderGrabHandState() {
     var el = S.el;
@@ -38,6 +40,7 @@
     if (photo.meta) {
       el.photoExif.textContent = photo.meta.summaryLine;
       el.photoExif.title = photo.meta.tooltipText;
+      prefetchNextMetadata();
       return;
     }
     var fallbackDate = S.Exif.formatPhotoDate(photo.mtimeMs);
@@ -48,6 +51,23 @@
       el.photoExif.textContent = meta.summaryLine;
       el.photoExif.title = meta.tooltipText;
     });
+    prefetchNextMetadata();
+  }
+
+  // Warm the next photo's header while the user studies the current one.
+  function prefetchNextMetadata() {
+    var next = S.state.photos[S.state.activeIndex + 1];
+    if (!next || next.meta || next.metaPromise || next.prefetchQueued) return;
+    next.prefetchQueued = true;
+    var run = function () {
+      next.prefetchQueued = false;
+      S.Exif.readPhotoMetadata(next).catch(function () {});
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 1500 });
+    } else {
+      window.setTimeout(run, 200);
+    }
   }
 
   function updateSpecs() {
@@ -193,58 +213,79 @@
     if (S.Tags) S.Tags.sync();
   }
 
+  function makeThumbnail(photo) {
+    var ext = S.Utils.extOf(photo.name);
+    if (ext === '.svg' || !photo.file || typeof createImageBitmap !== 'function') {
+      return Promise.resolve({ url: photo.url, owns: false });
+    }
+    var maxEdge = S.CONFIG.THUMB_MAX_SIZE || 128;
+    return createImageBitmap(photo.file, { resizeWidth: maxEdge, resizeQuality: 'high' })
+      .catch(function () { return createImageBitmap(photo.file); })
+      .then(function (bitmap) {
+        var scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+        var w = Math.max(1, Math.round(bitmap.width * scale));
+        var h = Math.max(1, Math.round(bitmap.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, w, h);
+        if (typeof bitmap.close === 'function') bitmap.close();
+        return new Promise(function (resolve) {
+          canvas.toBlob(resolve, 'image/jpeg', 0.8);
+        });
+      })
+      .then(function (blob) {
+        return blob ? { url: URL.createObjectURL(blob), owns: true } : { url: photo.url, owns: false };
+      })
+      .catch(function () {
+        return { url: photo.url, owns: false };
+      });
+  }
+
+  function pumpThumbQueue() {
+    while (thumbRunning < THUMB_CONCURRENCY && thumbQueue.length > 0) {
+      var job = thumbQueue.shift();
+      thumbRunning += 1;
+      makeThumbnail(job.photo).then(
+        function (result) { job.resolve(result); },
+        function () { job.resolve({ url: job.photo.url, owns: false }); }
+      ).then(function () {
+        thumbRunning -= 1;
+        pumpThumbQueue();
+      });
+    }
+  }
+
+  // One shared promise per photo, so a rebuilt filmstrip never loses a thumbnail
+  // that was still decoding when its <img> was replaced.
+  function thumbPromiseFor(photo) {
+    if (photo.thumbPromise) return photo.thumbPromise;
+    photo.thumbPromise = new Promise(function (resolve) {
+      thumbQueue.push({ photo: photo, resolve: resolve });
+      pumpThumbQueue();
+    }).then(function (result) {
+      var stillListed = S.state.photos.indexOf(photo) >= 0 || S.state.allPhotos.indexOf(photo) >= 0;
+      if (result.owns && !stillListed) {
+        URL.revokeObjectURL(result.url);
+        return photo.url;
+      }
+      photo.thumbUrl = result.url;
+      photo.ownsThumbUrl = result.owns;
+      return result.url;
+    });
+    return photo.thumbPromise;
+  }
+
   function ensureThumbnail(photo, imgEl) {
     if (!photo || !imgEl) return;
     if (photo.thumbUrl) {
       if (imgEl.getAttribute('src') !== photo.thumbUrl) imgEl.src = photo.thumbUrl;
       return;
     }
-    var ext = S.Utils.extOf(photo.name);
-    if (ext === '.svg' || !photo.file || typeof createImageBitmap !== 'function') {
-      photo.thumbUrl = photo.url;
-      photo.ownsThumbUrl = false;
-      imgEl.src = photo.url;
-      return;
-    }
-    if (photo.thumbPending) return;
-    photo.thumbPending = true;
-
-    var maxEdge = S.CONFIG.THUMB_MAX_SIZE || 128;
-    createImageBitmap(photo.file)
-      .then(function (bitmap) {
-        var scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-        var w = Math.max(1, Math.round(bitmap.width * scale));
-        var h = Math.max(1, Math.round(bitmap.height * scale));
-        if (!thumbCanvas) thumbCanvas = document.createElement('canvas');
-        thumbCanvas.width = w;
-        thumbCanvas.height = h;
-        var ctx = thumbCanvas.getContext('2d');
-        ctx.drawImage(bitmap, 0, 0, w, h);
-        if (typeof bitmap.close === 'function') bitmap.close();
-        return new Promise(function (resolve) {
-          thumbCanvas.toBlob(resolve, 'image/jpeg', 0.8);
-        });
-      })
-      .then(function (blob) {
-        photo.thumbPending = false;
-        if (!blob) {
-          photo.thumbUrl = photo.url;
-          photo.ownsThumbUrl = false;
-          imgEl.src = photo.url;
-          return;
-        }
-        // Skip attaching URL if this photo was already removed from the active list.
-        if (S.state.photos.indexOf(photo) < 0) return;
-        photo.thumbUrl = URL.createObjectURL(blob);
-        photo.ownsThumbUrl = true;
-        imgEl.src = photo.thumbUrl;
-      })
-      .catch(function () {
-        photo.thumbPending = false;
-        photo.thumbUrl = photo.url;
-        photo.ownsThumbUrl = false;
-        imgEl.src = photo.url;
-      });
+    thumbPromiseFor(photo).then(function (url) {
+      if (!imgEl.isConnected) return;
+      if (imgEl.getAttribute('src') !== url) imgEl.src = url;
+    });
   }
 
   function disconnectThumbObserver() {
@@ -293,6 +334,34 @@
       }
     }
     scrollActiveThumbIntoView();
+  }
+
+  // Remove one filmstrip item and renumber the rest, instead of rebuilding the list.
+  function removeFilmstripPhoto(removedIndex) {
+    var el = S.el;
+    var btn = el.filmstrip.querySelector('.thumb-btn[data-photo-index="' + removedIndex + '"]');
+    if (!btn) {
+      updateFilmstripActive();
+      return;
+    }
+    var item = btn.parentElement;
+    var hadFocus = item.contains(document.activeElement);
+    item.remove();
+
+    for (var i = removedIndex; i < S.state.photos.length; i += 1) {
+      var nextItem = el.filmstrip.children[i];
+      if (!nextItem) break;
+      var nextBtn = nextItem.querySelector('.thumb-btn');
+      var nextImg = nextItem.querySelector('.thumb-img');
+      if (nextBtn) nextBtn.dataset.photoIndex = String(i);
+      if (nextImg) nextImg.dataset.photoIndex = String(i);
+    }
+
+    updateFilmstripActive();
+    if (hadFocus) {
+      var active = el.filmstrip.querySelector('.thumb-btn[aria-current="true"]');
+      if (active) active.focus({ preventScroll: true });
+    }
   }
 
   function renderFilmstrip() {
@@ -369,9 +438,16 @@
       var moveBtn = row.querySelector('.dest-move-btn');
       if (moveBtn) moveBtn.disabled = !hasActivePhoto || state.busyAction;
       var countSpan = row.querySelector('.dest-count');
-      if (countSpan && typeof dest.count === 'number') {
-        countSpan.textContent = String(dest.count);
-        countSpan.setAttribute('aria-label', dest.count + ' photos');
+      if (typeof dest.count === 'number') {
+        if (!countSpan && moveBtn) {
+          countSpan = document.createElement('span');
+          countSpan.className = 'dest-count';
+          moveBtn.appendChild(countSpan);
+        }
+        if (countSpan) {
+          countSpan.textContent = String(dest.count);
+          countSpan.setAttribute('aria-label', dest.count + ' photos');
+        }
       }
     }
   }
@@ -395,7 +471,6 @@
     }
 
     el.destinationsCount.textContent = String(count);
-    el.dockToggleCount.textContent = String(count);
     el.destinationsList.replaceChildren();
 
     if (count === 0) {
@@ -492,6 +567,7 @@
     renderLastAction: renderLastAction,
     renderStage: renderStage,
     renderFilmstrip: renderFilmstrip,
+    removeFilmstripPhoto: removeFilmstripPhoto,
     updateFilmstripActive: updateFilmstripActive,
     renderDestinations: renderDestinations,
     updateDestinationStates: updateDestinationStates

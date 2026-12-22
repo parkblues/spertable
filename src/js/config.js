@@ -27,7 +27,7 @@
       browserWarning: 'Direct local folder access requires Chrome or Edge opened directly from disk (not inside a restricted iframe). You can still try sample photos below.',
       sampleButtonLabel: 'Try Sample Photos',
       sampleTagLabel: 'Sample photos',
-      statusEngineText: 'SPERTABLE V2.1 | Local browser mode | Files stay on your device',
+      statusEngineText: 'SPERTABLE V2.2 | Local browser mode | Files stay on your device',
       emptyTitleTrash: '_Trash is empty',
       emptyBodyTrash: 'Photos you delete appear here so you can review or restore them.',
       emptyTitleDone: 'No photos left in this folder',

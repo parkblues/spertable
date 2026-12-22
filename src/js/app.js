@@ -111,7 +111,6 @@
         }
       }
       state.viewingTrash = !state.viewingTrash;
-      Utils.setDockOpen(false);
       await Actions.reloadActiveFolder();
     });
 
@@ -122,29 +121,20 @@
     el.themeToggleBtn.addEventListener('click', function () {
       Utils.applyTheme(state.theme === 'dark' ? 'light' : 'dark', true);
     });
-    el.dockToggleBtn.addEventListener('click', function () {
-      Utils.setDockOpen(!el.dock.classList.contains('is-open'));
-    });
-    el.dockCloseBtn.addEventListener('click', function () { Utils.setDockOpen(false); });
-    el.dockBackdrop.addEventListener('click', function () { Utils.setDockOpen(false); });
     el.errorDismissBtn.addEventListener('click', Utils.clearError);
     el.restoreWorkspaceBtn.addEventListener('click', Actions.restoreSavedWorkspace);
     el.emptyClearFilterBtn.addEventListener('click', function () { S.Tags.clearFilters(); });
 
-    if (typeof Utils.MOBILE_DOCK_QUERY.addEventListener === 'function') {
-      Utils.MOBILE_DOCK_QUERY.addEventListener('change', Utils.syncDockInert);
-    }
-
     document.addEventListener('keydown', function (e) {
       if (document.querySelector('dialog[open]')) return;
+      if (e.defaultPrevented) return;
+
+      // Menus and popovers own their arrow keys while focus is inside them.
+      var focused = e.target;
+      if (focused && focused.closest && focused.closest('[role="menu"], .menu-popup, .shortcut-pop, .sort-pop')) return;
 
       var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-
-      if (e.key === 'Escape' && el.dock.classList.contains('is-open')) {
-        Utils.setDockOpen(false);
-        return;
-      }
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
@@ -204,7 +194,6 @@
     S.Utils.cacheElements();
     applyConfigCopy();
     S.Utils.applyTheme(S.Utils.loadSavedTheme(), false);
-    S.Utils.syncDockInert();
     S.Gestures.initGestures();
     bindEvents();
 

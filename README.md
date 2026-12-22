@@ -7,7 +7,7 @@
 **A local photo organizer that runs in your browser.**<br>
 Open a folder, review each photo, and sort it with one key.
 
-![Version](https://img.shields.io/badge/version-2.1_stable-2ea44f)
+![Version](https://img.shields.io/badge/version-2.2_stable-2ea44f)
 ![Folder access](https://img.shields.io/badge/folder_access-Chrome_%7C_Edge-4285F4)
 ![Build](https://img.shields.io/badge/build_step-none-555555)
 [![License](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)

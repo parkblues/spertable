@@ -2,7 +2,9 @@
   'use strict';
 
   var S = window.Spertable = window.Spertable || {};
-  var HEADER_READ_BYTES = 262144;
+  var HEADER_READ_BYTES = 65536;
+  // Grow only when the first window holds no usable EXIF, so an oversized ICC or XMP block before APP1 cannot hide camera data.
+  var HEADER_READ_STEPS = [65536, 262144, 1048576];
   var DATE_FORMATTER = new Intl.DateTimeFormat(undefined, {
     year: 'numeric',
     month: 'short',
@@ -32,7 +34,10 @@
       return null;
     }
     var date = new Date(year, month - 1, day, hour, minute, second);
-    return Number.isFinite(date.getTime()) ? date : null;
+    if (!Number.isFinite(date.getTime())) return null;
+    // Reject impossible dates such as 2024:02:31, which Date would roll into March.
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return date;
   }
 
   function readAscii(view, offset, length) {
@@ -200,80 +205,160 @@
       view.getUint8(offset + 5) === 0x00;
   }
 
-  function extractTiffOffset(view) {
-    if (view.byteLength < 12) return -1;
-
-    // JPEG: SOI (FF D8) -> APP1 (FF E1) containing "Exif\0\0"
-    if (view.getUint8(0) === 0xFF && view.getUint8(1) === 0xD8) {
-      var pos = 2;
-      while (pos + 4 <= view.byteLength) {
-        if (view.getUint8(pos) !== 0xFF) break;
-        var marker = view.getUint8(pos + 1);
-        if (marker === 0xDA || marker === 0xD9) break; // SOS or EOI
-        if (marker === 0xFF) {
-          pos += 1;
-          continue;
-        }
-        var segLen = view.getUint16(pos + 2, false);
-        if (segLen < 2 || pos + 2 + segLen > view.byteLength) break;
-        if (marker === 0xE1 && hasExifSignature(view, pos + 4)) {
-          return pos + 10;
-        }
-        pos += 2 + segLen;
+  function extractJpegTiffOffset(view) {
+    if (view.byteLength < 12 || !isJpegHeader(view)) return -1;
+    var pos = 2;
+    while (pos + 4 <= view.byteLength) {
+      if (view.getUint8(pos) !== 0xFF) break;
+      var marker = view.getUint8(pos + 1);
+      if (marker === 0xDA || marker === 0xD9) break; // SOS or EOI
+      if (marker === 0xFF) {
+        pos += 1;
+        continue;
       }
-      return -1;
-    }
-
-    // PNG: 8-byte signature -> walk chunks for eXIf
-    if (
-      view.getUint8(0) === 0x89 &&
-      view.getUint8(1) === 0x50 &&
-      view.getUint8(2) === 0x4E &&
-      view.getUint8(3) === 0x47
-    ) {
-      var pngPos = 8;
-      while (pngPos + 12 <= view.byteLength) {
-        var chunkLen = view.getUint32(pngPos, false);
-        var chunkType = readAscii(view, pngPos + 4, 4);
-        var dataStart = pngPos + 8;
-        if (chunkType === 'eXIf') {
-          if (dataStart + chunkLen > view.byteLength) return -1;
-          return hasExifSignature(view, dataStart) ? dataStart + 6 : dataStart;
-        }
-        if (chunkType === 'IEND') break;
-        pngPos = dataStart + chunkLen + 4;
+      // Check the EXIF signature before the segment-length bounds test: a large
+      // APP1 can extend past the read window while its TIFF header sits inside it.
+      if (marker === 0xE1 && hasExifSignature(view, pos + 4)) {
+        return pos + 10;
       }
-      return -1;
+      var segLen = view.getUint16(pos + 2, false);
+      if (segLen < 2 || pos + 2 + segLen > view.byteLength) break;
+      pos += 2 + segLen;
     }
-
-    // WebP: RIFF....WEBP -> walk chunks for EXIF
-    if (readAscii(view, 0, 4) === 'RIFF' && readAscii(view, 8, 4) === 'WEBP') {
-      var wpPos = 12;
-      while (wpPos + 8 <= view.byteLength) {
-        var riffType = readAscii(view, wpPos, 4);
-        var riffSize = view.getUint32(wpPos + 4, true);
-        var riffData = wpPos + 8;
-        if (riffType === 'EXIF') {
-          if (riffData + riffSize > view.byteLength) return -1;
-          return hasExifSignature(view, riffData) ? riffData + 6 : riffData;
-        }
-        wpPos = riffData + riffSize + (riffSize % 2);
-      }
-      return -1;
-    }
-
     return -1;
+  }
+
+  function isPngHeader(view) {
+    return view.byteLength >= 4 &&
+      view.getUint8(0) === 0x89 && view.getUint8(1) === 0x50 &&
+      view.getUint8(2) === 0x4E && view.getUint8(3) === 0x47;
+  }
+
+  function isJpegHeader(view) {
+    return view.byteLength >= 2 && view.getUint8(0) === 0xFF && view.getUint8(1) === 0xD8;
+  }
+
+  // True when the whole JPEG marker chain before SOS fits in the window, so no
+  // later APP1 segment can be hidden by the read limit.
+  function jpegHeaderComplete(view) {
+    if (!isJpegHeader(view)) return false;
+    var pos = 2;
+    while (pos + 4 <= view.byteLength) {
+      if (view.getUint8(pos) !== 0xFF) return true;
+      var marker = view.getUint8(pos + 1);
+      if (marker === 0xDA || marker === 0xD9) return true;
+      if (marker === 0xFF) {
+        pos += 1;
+        continue;
+      }
+      var segLen = view.getUint16(pos + 2, false);
+      if (segLen < 2) return true;
+      if (pos + 2 + segLen > view.byteLength) return false;
+      pos += 2 + segLen;
+    }
+    return false;
+  }
+
+  function isWebpHeader(view) {
+    return readAscii(view, 0, 4) === 'RIFF' && readAscii(view, 8, 4) === 'WEBP';
+  }
+
+  async function readViewAt(blob, start, length) {
+    if (start < 0 || length <= 0) return null;
+    var end = Math.min(start + length, blob.size);
+    if (end <= start) return null;
+    var buffer = await blob.slice(start, end).arrayBuffer();
+    return new DataView(buffer);
+  }
+
+  // Chunked formats can put EXIF after megabytes of pixels, so walk chunk
+  // headers by seeking instead of reading the image payload.
+  async function findPngTiffStart(blob) {
+    var pos = 8;
+    while (pos + 8 <= blob.size) {
+      var head = await readViewAt(blob, pos, 8);
+      if (!head || head.byteLength < 8) return -1;
+      var len = head.getUint32(0, false);
+      var type = readAscii(head, 4, 4);
+      var dataStart = pos + 8;
+      if (type === 'eXIf') {
+        var exifView = await readViewAt(blob, dataStart, HEADER_READ_BYTES);
+        if (!exifView) return -1;
+        return hasExifSignature(exifView, 0) ? dataStart + 6 : dataStart;
+      }
+      if (type === 'IEND') return -1;
+      if (dataStart + len + 4 > blob.size) return -1;
+      pos = dataStart + len + 4;
+    }
+    return -1;
+  }
+
+  async function findWebpTiffStart(blob) {
+    var pos = 12;
+    while (pos + 8 <= blob.size) {
+      var head = await readViewAt(blob, pos, 8);
+      if (!head || head.byteLength < 8) return -1;
+      var type = readAscii(head, 0, 4);
+      var len = head.getUint32(4, true);
+      var dataStart = pos + 8;
+      if (type === 'EXIF') {
+        var exifView = await readViewAt(blob, dataStart, HEADER_READ_BYTES);
+        if (!exifView) return -1;
+        return hasExifSignature(exifView, 0) ? dataStart + 6 : dataStart;
+      }
+      if (dataStart + len > blob.size) return -1;
+      pos = dataStart + len + (len % 2);
+    }
+    return -1;
+  }
+
+  async function parseTiffFromBlob(blob, tiffStart) {
+    var parsed = null;
+    var available = blob.size - tiffStart;
+    for (var i = 0; i < HEADER_READ_STEPS.length; i += 1) {
+      var want = Math.min(HEADER_READ_STEPS[i], available);
+      if (want <= 0) break;
+      var view = await readViewAt(blob, tiffStart, want);
+      if (!view) break;
+      parsed = parseTiffExif(view, 0);
+      if (parsed && (parsed.hasCameraData || parsed.dateTaken)) return parsed;
+      if (want >= available) break;
+    }
+    return parsed;
+  }
+
+  async function parseJpegFromBlob(blob) {
+    for (var i = 0; i < HEADER_READ_STEPS.length; i += 1) {
+      var want = Math.min(HEADER_READ_STEPS[i], blob.size);
+      var view = await readViewAt(blob, 0, want);
+      if (!view) return null;
+      var tiffStart = extractJpegTiffOffset(view);
+      if (tiffStart >= 0) {
+        var parsed = await parseTiffFromBlob(blob, tiffStart);
+        if (parsed && (parsed.hasCameraData || parsed.dateTaken)) return parsed;
+      } else if (jpegHeaderComplete(view)) {
+        return null;
+      }
+      if (want >= blob.size) break;
+    }
+    return null;
   }
 
   async function parseExifFromBlob(blob) {
     if (!blob || typeof blob.slice !== 'function') return null;
     try {
-      var slice = blob.slice(0, HEADER_READ_BYTES);
-      var buffer = await slice.arrayBuffer();
-      var view = new DataView(buffer);
-      var tiffStart = extractTiffOffset(view);
-      if (tiffStart < 0) return null;
-      return parseTiffExif(view, tiffStart);
+      var firstView = await readViewAt(blob, 0, HEADER_READ_BYTES);
+      if (!firstView) return null;
+      if (isJpegHeader(firstView)) return parseJpegFromBlob(blob);
+      var chunkTiffStart = -1;
+      if (isPngHeader(firstView)) {
+        chunkTiffStart = await findPngTiffStart(blob);
+      } else if (isWebpHeader(firstView)) {
+        chunkTiffStart = await findWebpTiffStart(blob);
+      } else {
+        return null;
+      }
+      return chunkTiffStart >= 0 ? parseTiffFromBlob(blob, chunkTiffStart) : null;
     } catch (e) {
       return null;
     }
@@ -321,9 +406,14 @@
   async function readPhotoMetadata(photo) {
     if (!photo) return null;
     if (photo.meta) return photo.meta;
-    var parsed = await parseExifFromBlob(photo.file);
-    photo.meta = buildMetaSummary(parsed, photo.mtimeMs);
-    return photo.meta;
+    if (!photo.metaPromise) {
+      photo.metaPromise = parseExifFromBlob(photo.file).then(function (parsed) {
+        photo.meta = buildMetaSummary(parsed, photo.mtimeMs);
+        photo.metaPromise = null;
+        return photo.meta;
+      });
+    }
+    return photo.metaPromise;
   }
 
   S.Exif = {

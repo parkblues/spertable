@@ -181,11 +181,6 @@
             </svg>
             <span id="theme-toggle-label" class="sr-only">Dark</span>
           </button>
-
-          <button type="button" id="dock-toggle-btn" class="btn btn-surface dock-toggle" aria-expanded="false" aria-controls="destinations-dock">
-            <span>Folders</span>
-            <span id="dock-toggle-count" class="count-chip">0</span>
-          </button>
         </div>
       </div>
 
@@ -231,7 +226,7 @@
               </div>
 
               <div id="photo-frame" class="photo-frame" hidden>
-                <img id="stage-photo" class="stage-photo" alt="" width="1200" height="900" fetchpriority="high" decoding="sync" draggable="false">
+                <img id="stage-photo" class="stage-photo" alt="" width="1200" height="900" fetchpriority="high" decoding="async" draggable="false">
               </div>
 
               <button type="button" id="next-photo-btn" class="stage-nav stage-nav-next" aria-label="Next photo" title="Next photo" hidden>
@@ -299,8 +294,6 @@
           </section>
         </main>
 
-        <div id="dock-backdrop" class="dock-backdrop" hidden></div>
-
         <aside id="destinations-dock" class="dock" aria-label="Library sidebar">
           <section class="tag-pane" aria-labelledby="tags-title">
             <div class="tag-pane-head">
@@ -324,11 +317,6 @@
             </div>
             <div class="dock-header-actions">
               <button type="button" id="add-dest-btn" class="btn btn-accent btn-sm">Add Folder</button>
-              <button type="button" id="dock-close-btn" class="btn btn-ghost btn-icon dock-close" aria-label="Close destinations panel" title="Close destinations panel">
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-              </button>
             </div>
           </div>
 
@@ -364,7 +352,7 @@
 
       <footer class="statusbar">
         <span id="status-folder-path" class="status-path">No folder open</span>
-        <span id="status-engine" class="status-engine">SPERTABLE V2.1 | Local browser mode | Files stay on your device</span>
+        <span id="status-engine" class="status-engine">SPERTABLE V2.2 | Local browser mode | Files stay on your device</span>
       </footer>
     </div>
   </div>
@@ -424,7 +412,7 @@
     <div class="dialog-body about-body">
       <div class="about-identity">
         <img src="assets/icon.svg" alt="" width="52" height="52" class="about-mark">
-        <p class="about-version">Version 2.1 (Stable)</p>
+        <p class="about-version">Version 2.2 (Stable)</p>
       </div>
       <section class="about-block">
         <h3 class="about-heading">Personal Use Only Software</h3>

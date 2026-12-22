@@ -2,6 +2,7 @@
   'use strict';
 
   var S = window.Spertable = window.Spertable || {};
+  var subfolderSeq = 0;
 
   function setGrabHand(enabled, announce) {
     S.state.grabHand = Boolean(enabled);
@@ -36,7 +37,8 @@
     if (keepZoom) {
       S.Render.renderStage();
       S.Render.updateFilmstripActive();
-      S.Gestures.setFrameImmediate(0, 0);
+      var keptPan = S.Gestures.clampPan(state.panX, state.panY, state.zoom);
+      S.Gestures.setFrameImmediate(keptPan.x, keptPan.y);
       return;
     }
 
@@ -151,7 +153,11 @@
         state.activeIndex = 0;
       }
 
-      await S.FS.refreshCounts();
+      S.FS.refreshCounts().then(function (applied) {
+        if (!applied || seq !== state.loadSeq) return;
+        S.Render.updateDestinationStates();
+        if (S.el.trashCount) S.el.trashCount.textContent = String(state.trashCount || 0);
+      }).catch(function () {});
       S.Gestures.updateZoom(1, false);
       S.Render.renderStage();
       S.Render.renderFilmstrip();
@@ -207,14 +213,20 @@
         throw new Error('"' + handle.name + '" is already pinned.');
       }
     }
-    state.destinations.push({
+    var dest = {
       label: handle.name,
       originLabel: originLabel || (handle.kind === 'virtual' ? 'Sample subfolder' : 'Local folder'),
       handle: handle,
-      count: await S.FS.countPhotosInDir(handle)
-    });
+      count: undefined
+    };
+    state.destinations.push(dest);
     S.Render.renderDestinations();
     persistWorkspace();
+    S.FS.countPhotosInDir(handle).then(function (count) {
+      if (count === null || state.destinations.indexOf(dest) < 0) return;
+      dest.count = count;
+      S.Render.updateDestinationStates();
+    }).catch(function () {});
   }
 
   function revokeSinglePhoto(photo) {
@@ -333,14 +345,16 @@
     S.Utils.clearError();
 
     try {
+      var removedIndex = state.activeIndex;
       var result = await S.FS.safeMoveEntry(photo.name, photo.dirHandle, dest.handle);
-      revokeSinglePhoto(photo);
-      state.photos.splice(state.activeIndex, 1);
+      state.photos.splice(removedIndex, 1);
       var allIdx = state.allPhotos.indexOf(photo);
       if (allIdx >= 0) state.allPhotos.splice(allIdx, 1);
       if (state.activeIndex >= state.photos.length) {
         state.activeIndex = Math.max(0, state.photos.length - 1);
       }
+      S.Render.removeFilmstripPhoto(removedIndex);
+      revokeSinglePhoto(photo);
 
       if (typeof dest.count === 'number') dest.count += 1;
       if (state.viewingTrash) state.trashCount = Math.max(0, state.trashCount - 1);
@@ -359,9 +373,7 @@
 
       S.Gestures.updateZoom(1, false);
       S.Render.renderStage();
-      S.Render.renderFilmstrip();
       S.Utils.showToast(summary, { showUndo: true });
-      S.Utils.setDockOpen(false);
     } catch (err) {
       S.Utils.showError(err && err.message ? err.message : 'Move failed.');
       S.Gestures.springTo(0, 0, { damping: 0.85, response: 0.35 });
@@ -383,15 +395,17 @@
     S.Utils.clearError();
 
     try {
+      var removedIndex = state.activeIndex;
       var trashDir = await S.FS.ensureTrashDir();
       var result = await S.FS.safeMoveEntry(photo.name, photo.dirHandle, trashDir);
-      revokeSinglePhoto(photo);
-      state.photos.splice(state.activeIndex, 1);
+      state.photos.splice(removedIndex, 1);
       var allIdx = state.allPhotos.indexOf(photo);
       if (allIdx >= 0) state.allPhotos.splice(allIdx, 1);
       if (state.activeIndex >= state.photos.length) {
         state.activeIndex = Math.max(0, state.photos.length - 1);
       }
+      S.Render.removeFilmstripPhoto(removedIndex);
+      revokeSinglePhoto(photo);
 
       state.trashCount = (state.trashCount || 0) + 1;
 
@@ -406,7 +420,6 @@
 
       S.Gestures.updateZoom(1, false);
       S.Render.renderStage();
-      S.Render.renderFilmstrip();
       S.Render.updateDestinationStates();
       S.Utils.showToast(summary, { showUndo: true });
     } catch (err) {
@@ -430,14 +443,16 @@
     S.Utils.clearError();
 
     try {
+      var removedIndex = state.activeIndex;
       var result = await S.FS.safeMoveEntry(photo.name, state.trashDir, state.sourceDir);
-      revokeSinglePhoto(photo);
-      state.photos.splice(state.activeIndex, 1);
+      state.photos.splice(removedIndex, 1);
       var allIdx = state.allPhotos.indexOf(photo);
       if (allIdx >= 0) state.allPhotos.splice(allIdx, 1);
       if (state.activeIndex >= state.photos.length) {
         state.activeIndex = Math.max(0, state.photos.length - 1);
       }
+      S.Render.removeFilmstripPhoto(removedIndex);
+      revokeSinglePhoto(photo);
 
       state.trashCount = Math.max(0, (state.trashCount || 0) - 1);
 
@@ -452,7 +467,6 @@
 
       S.Gestures.updateZoom(1, false);
       S.Render.renderStage();
-      S.Render.renderFilmstrip();
       S.Render.updateDestinationStates();
       S.Utils.showToast(summary, { showUndo: true });
     } catch (err) {
@@ -524,64 +538,76 @@
       noSrc.textContent = 'Open a local folder (or click Try Sample Photos) to browse or create subfolders.';
       el.subfolderList.appendChild(noSrc);
     } else {
-      try {
-        var subs = await S.FS.listSubfolders(state.sourceDir);
-        if (subs.length === 0) {
-          var none = document.createElement('p');
-          none.className = 'dir-empty';
-          none.textContent = 'No subfolders yet. Create one below.';
-          el.subfolderList.appendChild(none);
-        } else {
-          for (var i = 0; i < subs.length; i += 1) {
-            (function (sub) {
-              var item = document.createElement('div');
-              item.className = 'dir-list-item';
-              item.setAttribute('role', 'listitem');
-
-              var btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'dir-item';
-
-              var left = document.createElement('span');
-              left.className = 'dir-item-left';
-              left.innerHTML = '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.58l1.2 1.2a2 2 0 0 0 1.4.58H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
-
-              var label = document.createElement('span');
-              label.textContent = sub.name;
-              left.appendChild(label);
-
-              var tag = document.createElement('span');
-              tag.className = 'dir-item-tag';
-              tag.textContent = 'Pin';
-              btn.appendChild(left);
-              btn.appendChild(tag);
-
-              btn.addEventListener('click', async function () {
-                el.dialogError.hidden = true;
-                try {
-                  await addDestinationHandle(sub.handle, state.mode === 'sample' ? 'Sample folder' : 'Subfolder of ' + state.sourceDir.name);
-                  el.addFolderDialog.close();
-                  S.Utils.showToast('Pinned ' + sub.name, { duration: 2800 });
-                } catch (err) {
-                  el.dialogError.textContent = err.message;
-                  el.dialogError.hidden = false;
-                }
-              });
-
-              item.appendChild(btn);
-              el.subfolderList.appendChild(item);
-            })(subs[i]);
-          }
-        }
-      } catch (err) {
-        var fail = document.createElement('p');
-        fail.className = 'dir-empty';
-        fail.textContent = 'Could not read subfolders.';
-        el.subfolderList.appendChild(fail);
-      }
+      var loading = document.createElement('p');
+      loading.className = 'dir-empty';
+      loading.textContent = 'Reading subfolders...';
+      el.subfolderList.appendChild(loading);
     }
 
-    el.addFolderDialog.showModal();
+    if (!el.addFolderDialog.open) el.addFolderDialog.showModal();
+    if (!hasSource) return;
+
+    // The dialog is already visible; a slow folder must not delay it.
+    var seq = ++subfolderSeq;
+    try {
+      var subs = await S.FS.listSubfolders(state.sourceDir);
+      if (seq !== subfolderSeq || !el.addFolderDialog.open) return;
+      el.subfolderList.replaceChildren();
+      if (subs.length === 0) {
+        var none = document.createElement('p');
+        none.className = 'dir-empty';
+        none.textContent = 'No subfolders yet. Create one below.';
+        el.subfolderList.appendChild(none);
+      } else {
+        for (var i = 0; i < subs.length; i += 1) {
+          (function (sub) {
+            var item = document.createElement('div');
+            item.className = 'dir-list-item';
+            item.setAttribute('role', 'listitem');
+
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'dir-item';
+
+            var left = document.createElement('span');
+            left.className = 'dir-item-left';
+            left.innerHTML = '<svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.4.58l1.2 1.2a2 2 0 0 0 1.4.58H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+
+            var label = document.createElement('span');
+            label.textContent = sub.name;
+            left.appendChild(label);
+
+            var tag = document.createElement('span');
+            tag.className = 'dir-item-tag';
+            tag.textContent = 'Pin';
+            btn.appendChild(left);
+            btn.appendChild(tag);
+
+            btn.addEventListener('click', async function () {
+              el.dialogError.hidden = true;
+              try {
+                await addDestinationHandle(sub.handle, state.mode === 'sample' ? 'Sample folder' : 'Subfolder of ' + state.sourceDir.name);
+                el.addFolderDialog.close();
+                S.Utils.showToast('Pinned ' + sub.name, { duration: 2800 });
+              } catch (err) {
+                el.dialogError.textContent = err.message;
+                el.dialogError.hidden = false;
+              }
+            });
+
+            item.appendChild(btn);
+            el.subfolderList.appendChild(item);
+          })(subs[i]);
+        }
+      }
+    } catch (err) {
+      if (seq !== subfolderSeq) return;
+      el.subfolderList.replaceChildren();
+      var fail = document.createElement('p');
+      fail.className = 'dir-empty';
+      fail.textContent = 'Could not read subfolders.';
+      el.subfolderList.appendChild(fail);
+    }
   }
 
   S.Actions = {

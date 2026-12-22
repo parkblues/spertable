@@ -76,7 +76,6 @@ If you change colors, check contrast against the rules in `DESIGN.md` (`>= 4.5:1
 | Saved folder handles | `src/js/persist.js` | `loadWorkspace`, `saveWorkspace`, `clearWorkspace` |
 | Restore and Reset folders | `src/js/actions.js` and `src/js/shell.js` | `initWorkspaceRestore`, `restoreSavedWorkspace`, `resetSavedWorkspace`, `#reset-folders-btn` |
 | Offline sample photos | `src/js/sample.js` | `buildSampleScene`, `loadSampleWorkspace`, `revokeSampleWorkspace` |
-| Sidebar focus / `inert` handling | `src/js/state.js` | `syncDockInert`, `setDockOpen` |
 
 ## Why Scripts Use `window.Spertable` Instead of ES Modules
 
